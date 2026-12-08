@@ -10,13 +10,10 @@
 
 namespace Foam
 {
-
 namespace briscola
 {
-
 namespace fv
 {
-
 namespace functionObjects
 {
 
@@ -26,67 +23,53 @@ class budgetPrimitivesStaggeredTwoPhase
 {
     friend class phaseBudgetPrimitives;
 
-    // Number of timesteps per budget calculation iteration
+    // Number of solver timesteps between primitive evaluations
     int samplingSteps_;
 
-    // Reference to the mesh
+    // Reference to the Briscola finite-volume mesh
     const fvMesh& fvMsh_;
 
     // Two-phase model
-    const twoPhaseModel& tpm_;
+    twoPhaseModel& tpm_;
+    const staggeredScalarField& U_;
+    colocatedScalarFaceField phi_;
 
-    // Colocated velocity field
+    // Reconstructed colocated velocity and pressure solved by the flow solver
     const colocatedVectorField& Uc_;
-
-    // Pressure
     const colocatedScalarField& p_;
 
-    // 1 - alpha
+    // Phase indicators: phase 1 = 1-alpha, phase 2 = alpha
     colocatedScalarField f1_;
-
-    // alpha
     const colocatedScalarField& f2_;
 
-    // Density of phase 1
+    // Constant pure-phase properties
     const scalar rho1_;
-
-    // Density of phase 2
     const scalar rho2_;
-
-    // Viscosity of phase 1
     const scalar mu1_;
-
-    // Viscosity of phase 2
     const scalar mu2_;
 
-    // Mixture density
+    // Colocated mixture properties used by the primary Frederix budget
     colocatedScalarField rho_;
-
-    // Mixture viscosity
     colocatedScalarField mu_;
 
-    // Reconstructed surface tension potential
+    // Solver-consistent colocated accelerations used in the TKE covariance
+    // terms.  si_ is surface-tension acceleration and drive_ is reduced
+    // gravity acceleration.
     colocatedVectorField si_;
+    colocatedVectorField drive_;
 
-    // Gradient of velocity
+    // Velocity gradient and strain-rate tensor
     colocatedTensorField djui_;
-
-    // Strain rate tensor
     colocatedTensorField Sij_;
 
-    // Budget primitives for phase 1
+    // Per-phase primitive sets
     phaseBudgetPrimitives bp1_;
-
-    // Budget primitives for phase 2
     phaseBudgetPrimitives bp2_;
-
 
 public:
 
-    // Runtime type information
     TypeName("budgetPrimitivesStaggeredTwoPhase");
 
-    // Construct from time and dictionary
     budgetPrimitivesStaggeredTwoPhase
     (
         const word& name,
@@ -94,31 +77,18 @@ public:
         const dictionary& dict
     );
 
-    // Destructor
     virtual ~budgetPrimitivesStaggeredTwoPhase();
 
-    // Code executed at the end of each time step loop
     virtual bool execute();
-
-    // Code executed at the end of each time step loop, after execute()
     virtual bool write();
-
-    // Code executed at the end of the simulation
     virtual bool end();
 
-    // Disallow default bitwise assignment
     void operator=(const budgetPrimitivesStaggeredTwoPhase&) = delete;
 };
 
 }
-
 }
-
 }
-
 }
 
 #endif
-
-
-
