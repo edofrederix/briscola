@@ -29,3 +29,25 @@ total and pressure-only interface moments.
 Use `./clean.sh` before rerunning if you want to remove previous run
 outputs and rebuild the case library. A run started from time zero
 replaces the kinetic-energy history at its first sample.
+
+## Post-processing
+
+After a full run, use `./postprocess.sh` with Python 3, NumPy and Matplotlib.
+It generates phase kinetic-energy and velocity histories and plots the
+streamwise-averaged liquid fraction, velocity, TKE and Frederix interface
+terms at both stations. Run `python3 plotPhaseKineticEnergy.py` separately
+if only the time history is available.
+
+The `diffusion_station_*.pdf` files show pressure diffusion, viscous
+diffusion and turbulent transport in separate panels. They use the
+phase-weighted Frederix budget signs and the case units, with no
+friction-velocity normalization. The plots use the exported Briscola
+derivatives and streamwise-averaged moments.
+
+For an external Basilisk comparison, run
+`./postprocess.sh --log /path/to/basilisk.stderr`. Use a log from the same
+benchmark setup and units. The script overlays the gas rise velocity and
+exports velocity differences over the common time interval. An optional
+`--ref-ub VALUE` draws a supplied reference rise velocity. The profile plots
+are diagnostics for the Briscola run. Reference data and generated figures
+are outside the checked-in case.
