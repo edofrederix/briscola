@@ -1,0 +1,47 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      briscolaTwoPhaseDict;
+}
+
+// alpha = 0 -> phase 1 (liquid)
+// alpha = 1 -> phase 2 (gas bubble)
+type    twoPhaseVof;
+
+// Physical/nondimensional gravity points in -x; the bubble rises in +x.
+// |g| = 39.24 = Eo_ref/We_ref/(rho_l-rho_g) = 49.05/2.5/0.5
+g       (-39.24 0 0);
+//g       (-31.39 0 0);
+
+rho1    1.0;     // liquid
+rho2    0.5;     // gas
+mu1     0.01;    // liquid
+mu2     0.01;    // gas
+
+// No additional body-force correction is used in this first Briscola version.
+// Gravity/buoyancy is handled by Briscola's native two-phase model.
+source  (0 0 0);
+
+normalScheme
+{
+    type    LSGIR;
+}
+
+surfaceTensionScheme
+{
+    type    Brackbill;
+
+    curvatureScheme
+    {
+        type    SHF;
+    }
+
+    sigma   0.4;
+}
+
+vof
+{
+    type    splitAdvection;
+}

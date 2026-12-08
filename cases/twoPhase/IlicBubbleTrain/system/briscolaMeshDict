@@ -1,0 +1,110 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      briscolaMeshDict;
+}
+
+// Ilic, Worner & Cacuci (2004) regular bubble-train benchmark.
+// Global coordinates used here match the Basilisk translation:
+// x: vertical/rise direction (periodic)
+// y: wall-normal direction (no-slip walls at y=0,1)
+// z: spanwise direction (periodic)
+
+vertices
+(
+    (0 0 0)
+    (1 0 0)
+    (0 1 0)
+    (1 1 0)
+
+    (0 0 1)
+    (1 0 1)
+    (0 1 1)
+    (1 1 1)
+);
+
+bricks
+(
+    0
+    {
+        vertices    (0 4 2 6 1 5 3 7);
+        N           (64 64 64);
+    }
+);
+
+edges
+();
+
+patches
+(
+    xMin
+    {
+        type        periodic;
+        neighbor    xMax;
+        faces
+        (
+            (0 2 4 6)
+        );
+    }
+
+    xMax
+    {
+        type        periodic;
+        neighbor    xMin;
+        faces
+        (
+            (1 3 5 7)
+        );
+    }
+
+    zMin
+    {
+        type        periodic;
+        neighbor    zMax;
+        faces
+        (
+            (0 1 2 3)
+        );
+    }
+
+    zMax
+    {
+        type        periodic;
+        neighbor    zMin;
+        faces
+        (
+            (4 5 6 7)
+        );
+    }
+
+    bottom
+    {
+        type        patch;
+        faces
+        (
+            (0 1 4 5)
+        );
+    }
+
+    top
+    {
+        type        patch;
+        faces
+        (
+            (2 3 6 7)
+        );
+    }
+);
+
+decomposition
+{
+    type    manual;
+
+    // 64 MPI ranks (4 x 4 x 4).
+    brickDecompositions
+    (
+        (4 4 4)
+    );
+}

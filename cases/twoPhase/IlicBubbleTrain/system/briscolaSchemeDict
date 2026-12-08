@@ -1,0 +1,54 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      briscolaSchemeDict;
+}
+
+// Staggered two-phase discretisation aligned with the
+// feature/twoPhaseBudgets stratifiedFlow reference case.
+laplacianSchemes
+{
+    default linearGauss;
+}
+
+divergenceSchemes
+{
+    default limitedGauss twoPhase vanLeer;
+}
+
+gradientSchemes
+{
+    default linearGauss;
+}
+
+faceGradientSchemes
+{
+    default linear;
+}
+
+faceDotGradientSchemes
+{
+    default linear;
+}
+
+faceFluxSchemes
+{
+    default linear;
+}
+
+interpolationSchemes
+{
+    default linear;
+}
+
+reconstructionSchemes
+{
+    default linear;
+}
+
+rkScheme
+{
+    scheme CNABM;
+}

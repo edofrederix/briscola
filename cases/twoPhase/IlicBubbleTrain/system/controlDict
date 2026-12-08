@@ -1,0 +1,107 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         15;
+
+deltaT          1e-5;
+adjustTimeStep  true;
+maxCo           0.2;
+maxDeltaT       1e-3;
+
+writeControl    adjustableRunTime;
+writeInterval   0.05;
+writeFormat     binary;
+writePrecision  8;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+libs
+(
+    "code/build/lib/libcode.so"
+);
+
+functions
+{
+    init
+    {
+        type    IlicBubbleTrain;
+    }
+
+    // Phase-resolved kinetic-energy and mean-velocity history.
+    // Ugas_x is the direct terminal bubble-rise diagnostic.
+    phaseKineticEnergy
+    {
+        type            PhaseKineticEnergy;
+        samplingSteps   1;
+    }
+
+    // Evaluate the Frederix primitives before averaging each timestep.
+    budgetPrimitives
+    {
+        type            budgetPrimitivesStaggeredTwoPhase;
+        samplingSteps   1;
+    }
+
+    // Average liquid-phase Frederix moments and the gas volume fraction.
+    timeAverage
+    {
+        type        timeAverage;
+        startTime   5.5;
+        fields
+        (
+            alpha
+
+            djf1
+            fui1
+            fuiui1
+            djfuiui1
+            fuiuj1
+            uidjf1
+            djfui1
+            fdjui1
+            djfuiuj1
+            djfuiuiuj1
+
+            fQ1
+            djfQ1
+            djfQuj1
+
+            uidjfnuSij1
+            djfnuSxj1
+            djfnuSyj1
+            djfnuSzj1
+            fnuSij1
+            fnuSijdjui1
+
+            frederixFSigma1
+            frederixSigmaGamma1
+            frederixUSigmaGamma1
+            frederixPressureSigmaGamma1
+            frederixUPressureSigmaGamma1
+            frederixFPressureStress1
+            fdrive1
+            fuidrive1
+
+            fsi1
+            fuisi1
+            ff1
+        );
+    }
+
+    // At the end of the run, dump the time-averaged primitive fields at the
+    // two Ilic spanwise stations. Each MPI rank writes its local rows.
+    ilicBudgetProfiles
+    {
+        type    IlicBudgetProfiles;
+    }
+}
