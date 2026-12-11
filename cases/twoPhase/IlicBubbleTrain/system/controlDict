@@ -18,7 +18,7 @@ maxCo           0.2;
 maxDeltaT       1e-3;
 
 writeControl    adjustableRunTime;
-writeInterval   0.05;
+writeInterval   0.5;
 writeFormat     binary;
 writePrecision  8;
 timeFormat      general;
@@ -52,13 +52,14 @@ functions
         samplingSteps   1;
     }
 
-    // Average liquid-phase Frederix moments and the gas volume fraction.
+    // Average liquid- and gas-phase Frederix moments and the gas volume fraction.
     timeAverage
     {
         type        timeAverage;
         startTime   5.5;
         fields
         (
+            f1
             alpha
 
             djf1
@@ -95,6 +96,41 @@ functions
             fsi1
             fuisi1
             ff1
+
+            djf2
+            fui2
+            fuiui2
+            djfuiui2
+            fuiuj2
+            uidjf2
+            djfui2
+            fdjui2
+            djfuiuj2
+            djfuiuiuj2
+
+            fQ2
+            djfQ2
+            djfQuj2
+
+            uidjfnuSij2
+            djfnuSxj2
+            djfnuSyj2
+            djfnuSzj2
+            fnuSij2
+            fnuSijdjui2
+
+            frederixFSigma2
+            frederixSigmaGamma2
+            frederixUSigmaGamma2
+            frederixPressureSigmaGamma2
+            frederixUPressureSigmaGamma2
+            frederixFPressureStress2
+            fdrive2
+            fuidrive2
+
+            fsi2
+            fuisi2
+            ff2
         );
     }
 

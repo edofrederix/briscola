@@ -10,9 +10,9 @@ FoamFile
 U
 {
     type        iterative;
-    relTol      1e-3;
-    tolerance   1e-5;
-    maxIter     1;
+    relTol      1e-4;
+    tolerance   1e-6;
+    maxIter     5;
 }
 
 p

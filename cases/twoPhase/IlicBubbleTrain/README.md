@@ -14,8 +14,8 @@ With Briscola and its OpenFOAM environment loaded, run from this directory:
 mpirun -np 64 briscolaStaggeredTwoPhase -parallel
 ```
 
-The manual decomposition is 4 × 4 × 4. The case starts at time zero,
-averages every timestep after t = 5.5, and ends at t = 15.
+The manual decomposition is 4 × 4 × 4. The case starts at time zero, averages liquid and gas primitive fields every
+timestep after t = 5.5, and ends at t = 15.
 
 The phase kinetic-energy history is written under
 `postProcessing/phaseKineticEnergy/`. Its `Ugas_x` column gives the
