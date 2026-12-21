@@ -18,7 +18,7 @@ maxCo           0.2;
 maxDeltaT       1e-3;
 
 writeControl    adjustableRunTime;
-writeInterval   0.5;
+writeInterval   0.05;
 writeFormat     binary;
 writePrecision  8;
 timeFormat      general;
