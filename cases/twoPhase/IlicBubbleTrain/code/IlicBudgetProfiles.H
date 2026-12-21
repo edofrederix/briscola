@@ -17,15 +17,15 @@ namespace functionObjects
 {
 
 // Case-specific exporter for the Ilic et al. (2004) bubble-train benchmark.
-// It writes the time-averaged phase-1 (liquid) budget primitives at the two
-// benchmark stations for subsequent streamwise averaging.
+// It writes liquid budget primitives and gas velocity moments on the
+// cell-centre planes bracketing the two benchmark stations.
 class IlicBudgetProfiles
 :
     public briscolaFunctionObject
 {
     const fvMesh& fvMsh_;
 
-    void writeLiquidPrimitiveRows() const;
+    void writePrimitiveRows() const;
 
 public:
 

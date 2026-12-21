@@ -7,6 +7,9 @@
 #include "twoPhaseModel.H"
 #include "Time.H"
 #include <fstream>
+#include <cmath>
+#include <iomanip>
+#include <limits>
 
 namespace Foam
 {
@@ -86,6 +89,14 @@ void PhaseKineticEnergy::sample()
 
     const colocatedScalarDirection& mask = tMask()[0][0];
 
+    // The benchmark is a unit cube, periodic along x and z. Circular
+    // moments follow a bubble across either periodic boundary.
+    const colocatedVectorField& centres =
+        fvMsh_.metrics<colocated>().cellCenters();
+    const scalar twoPi = 2*std::acos(-1.0);
+    vector sinMoment = Zero, cosMoment = Zero;
+    scalar yMoment = 0.0;
+
     scalar V1 = 0.0;
     scalar V2 = 0.0;
     scalar KE1 = 0.0;
@@ -112,6 +123,17 @@ void PhaseKineticEnergy::sample()
         V1 += a1*dV;
         V2 += a2*dV;
 
+        if (a2 > 0)
+        {
+            const vector& x = centres(0,d,i,j,k);
+            const scalar gasVolume = a2*dV;
+            sinMoment.x() += gasVolume*std::sin(twoPi*x.x());
+            cosMoment.x() += gasVolume*std::cos(twoPi*x.x());
+            sinMoment.z() += gasVolume*std::sin(twoPi*x.z());
+            cosMoment.z() += gasVolume*std::cos(twoPi*x.z());
+            yMoment += gasVolume*x.y();
+        }
+
         intU1 += a1*u*dV;
         intU2 += a2*u*dV;
 
@@ -122,6 +144,9 @@ void PhaseKineticEnergy::sample()
     // Global MPI sums.
     reduce(V1, sumOp<scalar>());
     reduce(V2, sumOp<scalar>());
+    reduce(sinMoment, sumOp<vector>());
+    reduce(cosMoment, sumOp<vector>());
+    reduce(yMoment, sumOp<scalar>());
     reduce(KE1, sumOp<scalar>());
     reduce(KE2, sumOp<scalar>());
     reduce(intU1, sumOp<vector>());
@@ -144,6 +169,17 @@ void PhaseKineticEnergy::sample()
 
     if (Pstream::master())
     {
+        const scalar undefined = std::numeric_limits<scalar>::quiet_NaN();
+        const auto periodicCentre = [=](scalar sine, scalar cosine)
+        {
+            if (V2 <= VSMALL || std::hypot(sine, cosine) <= SMALL*V2)
+                return undefined;
+
+            const scalar centre = std::atan2(sine, cosine)/twoPi;
+            const scalar wrapped = centre < 0 ? centre + 1 : centre;
+            return wrapped >= 1 ? scalar(0) : wrapped;
+        };
+
         const fileName outDir("postProcessing/phaseKineticEnergy");
         mkDir(outDir);
 
@@ -165,7 +201,7 @@ void PhaseKineticEnergy::sample()
                 << exit(FatalError);
         }
 
-        if (newFile)
+        if (newFile || firstSample_)
         {
             os  << "# t "
                 << "V_liquid V_gas "
@@ -174,17 +210,20 @@ void PhaseKineticEnergy::sample()
                 << "Uliq_x Uliq_y Uliq_z "
                 << "Ugas_x Ugas_y Ugas_z "
                 << "KEtrans_liquid KEtrans_gas "
-                << "KEinternal_liquid KEinternal_gas\n";
+                << "KEinternal_liquid KEinternal_gas xg yg zg\n";
         }
 
-        os  << runTime_.time().value() << ' '
+        os  << std::setprecision(13) << runTime_.time().value() << ' '
             << V1 << ' ' << V2 << ' '
             << M1 << ' ' << M2 << ' '
             << KE1 << ' ' << KE2 << ' ' << KE1 + KE2 << ' '
             << U1.x() << ' ' << U1.y() << ' ' << U1.z() << ' '
             << U2.x() << ' ' << U2.y() << ' ' << U2.z() << ' '
             << KE1trans << ' ' << KE2trans << ' '
-            << KE1internal << ' ' << KE2internal
+            << KE1internal << ' ' << KE2internal << ' '
+            << periodicCentre(sinMoment.x(), cosMoment.x()) << ' '
+            << (V2 > VSMALL ? yMoment/V2 : undefined) << ' '
+            << periodicCentre(sinMoment.z(), cosMoment.z())
             << '\n';
     }
 

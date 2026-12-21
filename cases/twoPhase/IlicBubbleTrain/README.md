@@ -20,12 +20,19 @@ and ends at t = 15.
 
 The phase kinetic-energy history is written under
 `postProcessing/phaseKineticEnergy/`. Its `Ugas_x` column gives the
-volume-averaged gas rise velocity. The profile exporter writes per-rank
-CSV rows of liquid Frederix primitives under `postProcessing/IlicBudgetProfiles/`
-at the two spanwise stations z = 31.5/64 and z = 39.5/64. It skips export
-if the run ends before averaging begins. The stations assume the default
-mesh. The CSV schema includes scalar pressure transport and separate
-total and pressure-only interface moments.
+volume-averaged gas rise velocity. The `xg`, `yg`, and `zg` columns give the
+volume-weighted gas centroid. Circular averages in x and z account for the
+unit-periodic boundaries; y uses the ordinary volume-weighted mean.
+
+The profile exporter writes per-rank CSV rows under
+`postProcessing/IlicBudgetProfiles/` at the two spanwise stations
+z = 31.5/64 and z = 39.5/64. It exports liquid Frederix primitives and gas
+first and diagonal second velocity moments, using only fluid cells. On the
+default mesh each station coincides with a cell-centre plane. For other
+uniform mesh resolutions the exporter selects the closest planes bracketing
+each station. It skips export if the run ends before averaging begins.
+The liquid CSV columns include scalar pressure transport and separate total
+and pressure-only interface moments.
 
 Use `./clean.sh` before rerunning if you want to remove previous run
 outputs and rebuild the case library. A run started from time zero
@@ -37,7 +44,9 @@ After a full run, use `python3 plot.py` from the case directory with
 Python 3, NumPy and Matplotlib.
 It generates phase kinetic-energy and velocity histories and plots the
 streamwise-averaged liquid fraction, velocity, TKE and Frederix interface
-terms at both stations. The plots use the repository's shared figure
+terms at both stations. Primitive moments are averaged in x and, where
+necessary, linearly interpolated in z before forming conditional statistics
+or assembling the budgets. The plots use the repository's shared figure
 style and are saved as PDF files by default. Use `--png` for additional PNG copies.
 Use these options to plot one data family:
 
@@ -45,6 +54,21 @@ Use these options to plot one data family:
 python3 plot.py --history-only
 python3 plot.py --profiles-only
 ```
+
+The `bubble_trajectory_vs_time.pdf` figure and `bubble_trajectory.csv`
+contain the centroid history, unwrapped rise distance and (in the CSV)
+net streamwise boundary crossings from the first available centroid sample.
+Unwrapping assumes the bubble moves less than half a box length between
+samples. Legacy 18-column histories remain readable, including histories
+extended with 21-column samples after restarting. Earlier samples without
+centroids have no trajectory data. Superseded samples from overlapping
+restarts are discarded during plotting.
+
+The `phase_statistics_station_*.pdf` figures show phase fractions,
+phase-weighted mean rise velocity, conditional TKE and the three RMS
+velocity components for both phases, masking conditional quantities where
+the mean phase fraction is below 0.01. These figures require the additional
+gas moment columns. Existing liquid-only profile CSVs remain readable.
 
 The `diffusion_station_*.pdf` files show pressure diffusion, viscous
 diffusion and turbulent transport in separate panels. They use the
