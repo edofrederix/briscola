@@ -10,10 +10,13 @@
 
 namespace Foam
 {
+
 namespace briscola
 {
+
 namespace fv
 {
+
 namespace functionObjects
 {
 
@@ -199,6 +202,9 @@ bool PhaseKineticEnergy::execute()
 }
 
 }
+
 }
+
 }
+
 }

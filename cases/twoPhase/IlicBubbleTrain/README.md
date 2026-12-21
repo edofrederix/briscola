@@ -33,11 +33,18 @@ replaces the kinetic-energy history at its first sample.
 
 ## Post-processing
 
-After a full run, use `./postprocess.sh` with Python 3, NumPy and Matplotlib.
+After a full run, use `python3 plot.py` from the case directory with
+Python 3, NumPy and Matplotlib.
 It generates phase kinetic-energy and velocity histories and plots the
 streamwise-averaged liquid fraction, velocity, TKE and Frederix interface
-terms at both stations. Run `python3 plotPhaseKineticEnergy.py` separately
-if only the time history is available.
+terms at both stations. The plots use the repository's shared figure
+style and are saved as PDF files by default. Use `--png` for additional PNG copies.
+Use these options to plot one data family:
+
+```sh
+python3 plot.py --history-only
+python3 plot.py --profiles-only
+```
 
 The `diffusion_station_*.pdf` files show pressure diffusion, viscous
 diffusion and turbulent transport in separate panels. They use the
@@ -46,9 +53,11 @@ friction-velocity normalization. The plots use the exported Briscola
 derivatives and streamwise-averaged moments.
 
 For an external Basilisk comparison, run
-`./postprocess.sh --log /path/to/basilisk.stderr`. Use a log from the same
+`python3 plot.py --log /path/to/basilisk.stderr`. Use a log from the same
 benchmark setup and units. The script overlays the gas rise velocity and
 exports velocity differences over the common time interval. An optional
-`--ref-ub VALUE` draws a supplied reference rise velocity. The profile plots
-are diagnostics for the Briscola run. Reference data and generated figures
-are outside the checked-in case.
+`--ref-ub VALUE` draws a supplied reference rise velocity. Use `--dat`
+or `--profiles` to read alternative outputs, and
+`--out` to select the history plot directory. The profile plots are
+diagnostics for the Briscola run. Generated figures and comparison data
+are stored in the relevant post-processing directories.

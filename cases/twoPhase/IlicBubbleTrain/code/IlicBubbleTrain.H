@@ -5,10 +5,13 @@
 
 namespace Foam
 {
+
 namespace briscola
 {
+
 namespace fv
 {
+
 namespace functionObjects
 {
 
@@ -43,8 +46,11 @@ public:
 };
 
 }
+
 }
+
 }
+
 }
 
 #endif

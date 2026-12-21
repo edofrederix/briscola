@@ -6,6 +6,7 @@ if(NOT DEFINED ENV{BRISCOLA} OR "$ENV{BRISCOLA}" STREQUAL "")
 endif()
 
 include($ENV{BRISCOLA}/cmake/Briscola.cmake)
+
 find_package(Briscola REQUIRED)
 
 add_library(

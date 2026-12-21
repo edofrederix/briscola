@@ -4,10 +4,13 @@
 
 namespace Foam
 {
+
 namespace briscola
 {
+
 namespace fv
 {
+
 namespace functionObjects
 {
 
@@ -132,6 +135,9 @@ bool IlicBubbleTrain::read(const dictionary& dict)
 }
 
 }
+
 }
+
 }
+
 }

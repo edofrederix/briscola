@@ -5,5 +5,5 @@ if [ -n "$FOAM_SRC" ] && [ -f "$FOAM_SRC/../bin/tools/CleanFunctions" ]; then
     cleanCase
 fi
 
-rm -rf code/build postProcessing
+rm -fr code/build postProcessing
 rm -f log.* briscola*.vtk.series *.pdf
