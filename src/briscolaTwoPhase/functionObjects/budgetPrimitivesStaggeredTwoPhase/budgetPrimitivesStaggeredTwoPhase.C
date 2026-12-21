@@ -121,6 +121,10 @@ budgetPrimitivesStaggeredTwoPhase::~budgetPrimitivesStaggeredTwoPhase()
 
 bool budgetPrimitivesStaggeredTwoPhase::execute()
 {
+    // At startup the solver has not yet initialized the staggered density.
+    if (runTime_.value() <= runTime_.startTime().value())
+        return true;
+
     if (runTime_.timeIndex() % samplingSteps_ != 0)
         return true;
 
