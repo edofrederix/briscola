@@ -75,9 +75,10 @@ void PhaseKineticEnergy::sample()
     const colocatedScalarField& alpha =
         db.lookupObject<colocatedScalarField>("alpha");
 
-    // Uc is the cell-centred velocity reconstructed by briscolaStaggeredTwoPhase.
-    // Using Uc makes the volume integrals unambiguous and is consistent with the
-    // staggered two-phase budget implementation in this branch.
+    // Uc is the cell-centred velocity reconstructed by
+    // briscolaStaggeredTwoPhase. Using Uc makes the volume integrals
+    // unambiguous and is consistent with the staggered two-phase budget
+    // implementation in this branch.
     const colocatedVectorField& Uc =
         db.lookupObject<colocatedVectorField>("Uc");
 
@@ -158,9 +159,9 @@ void PhaseKineticEnergy::sample()
     const vector U1 = V1 > VSMALL ? intU1/V1 : vector::zero;
     const vector U2 = V2 > VSMALL ? intU2/V2 : vector::zero;
 
-    // Decompose the total phase KE into bulk translation plus internal/fluctuating
-    // motion.  This is useful for distinguishing terminal rise from changing
-    // internal circulation/deformation.
+    // Decompose the total phase KE into bulk translation plus
+    // internal/fluctuating motion.  This is useful for distinguishing terminal
+    // rise from changing internal circulation/deformation.
     const scalar KE1trans = 0.5*M1*magSqr(U1);
     const scalar KE2trans = 0.5*M2*magSqr(U2);
 

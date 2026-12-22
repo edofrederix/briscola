@@ -30,7 +30,8 @@ namespace functionObjects
 //   - internal/fluctuating KE = integral KE - translational KE
 //
 // The phase-mean gas velocity, especially Ugas_x, is the most direct
-// diagnostic of whether a terminal/steady bubble-rise velocity has been reached.
+// diagnostic of whether a terminal/steady bubble-rise velocity has been
+// reached.
 class PhaseKineticEnergy
 :
     public briscolaFunctionObject

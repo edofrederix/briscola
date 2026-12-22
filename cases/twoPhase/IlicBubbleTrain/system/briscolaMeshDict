@@ -102,7 +102,6 @@ decomposition
 {
     type    manual;
 
-    // 64 MPI ranks (4 x 4 x 4).
     brickDecompositions
     (
         (4 4 4)

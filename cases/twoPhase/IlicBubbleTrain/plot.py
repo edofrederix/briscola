@@ -94,12 +94,15 @@ def read_history(path):
             if not values:
                 continue
             if len(values) not in (18, 21):
-                raise RuntimeError(f"{path}:{number}: expected 18 or 21 columns")
+                raise RuntimeError(
+                    f"{path}:{number}: expected 18 or 21 columns"
+                )
             row = [float(value) for value in values]
             if not np.isfinite(row[:18]).all():
                 raise RuntimeError(f"{path}:{number}: non-finite phase history")
             if times and row[0] <= times[-1]:
-                # A restart supersedes previously written samples from that time.
+                # A restart supersedes previously written samples from that
+                # time.
                 start = bisect_left(times, row[0])
                 del times[start:]
                 del rows[start:]
@@ -112,7 +115,8 @@ def read_history(path):
 
 
 def plot_trajectory(d, out, png):
-    """Unwrap unit-period x coordinates within each available history segment."""
+    """Unwrap unit-period x coordinates within each available history
+    segment."""
     valid = np.flatnonzero(np.isfinite(d["xg"]))
     if not valid.size:
         return
@@ -292,11 +296,13 @@ def plot_history(args):
             comments="",
             fmt="%.12g",
         )
-        print(f"Wrote comparison table → {out / 'Briscola_vs_basilisk_ugx.txt'}")
+        print("Wrote comparison table → "
+              f"{out / 'Briscola_vs_basilisk_ugx.txt'}")
         if residual.size:
-            print(f"  residual (Briscola - Basilisk)  mean = {residual.mean():.4e}  "
-              f"rms = {np.sqrt(np.mean(residual**2)):.4e}  "
-              f"max |r| = {np.max(np.abs(residual)):.4e}")
+            print("  residual (Briscola - Basilisk)  "
+                  f"mean = {residual.mean():.4e}  "
+                  f"rms = {np.sqrt(np.mean(residual**2)):.4e}  "
+                  f"max |r| = {np.max(np.abs(residual)):.4e}")
 
 
     # 3. Gas/bubble lateral velocities
@@ -304,7 +310,8 @@ def plot_history(args):
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     ax.plot(d["t"], d["Ugas_y"], label=r"$\langle U_y\rangle_g$")
     ax.plot(d["t"], d["Ugas_z"], label=r"$\langle U_z\rangle_g$")
-    ax.plot(d["t"], Uperp_gas, linestyle="--", label=r"$|\langle\mathbf{U}_\perp\rangle_g|$")
+    ax.plot(d["t"], Uperp_gas, linestyle="--",
+            label=r"$|\langle\mathbf{U}_\perp\rangle_g|$")
     ax.axhline(0.0, linewidth=0.8)
     ax.set_xlabel("t")
     ax.set_ylabel("Gas phase-mean lateral velocity")
@@ -320,7 +327,8 @@ def plot_history(args):
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     ax.plot(d["t"], d["Uliq_y"], label=r"$\langle U_y\rangle_l$")
     ax.plot(d["t"], d["Uliq_z"], label=r"$\langle U_z\rangle_l$")
-    ax.plot(d["t"], Uperp_liquid, linestyle="--", label=r"$|\langle\mathbf{U}_\perp\rangle_l|$")
+    ax.plot(d["t"], Uperp_liquid, linestyle="--",
+            label=r"$|\langle\mathbf{U}_\perp\rangle_l|$")
     ax.axhline(0.0, linewidth=0.8)
     ax.set_xlabel("t")
     ax.set_ylabel("Liquid phase-mean lateral velocity")
@@ -437,7 +445,9 @@ def diffusion_terms(mean, vector, tensor, fraction, velocity, grad_fraction):
     turbulent = -(
         0.5 * mean("djfuiuiuj")
         + speed_squared * np.trace(momentum_gradient, axis1=1, axis2=2)
-        + 2 * fraction * np.einsum("ni,nj,nij->n", velocity, velocity, mean_gradient)
+        + 2 * fraction * np.einsum(
+            "ni,nj,nij->n", velocity, velocity, mean_gradient
+        )
         - np.sum(velocity * vector("djfuiuj"), axis=1)
         - np.sum(second_moment * mean_gradient, axis=(1, 2))
         - 0.5 * np.sum(velocity * vector("djfuiui"), axis=1)
@@ -452,7 +462,8 @@ def station_primitives(data, target, parser):
     for centres in (x, y):
         expected = (np.arange(len(centres)) + 0.5) / len(centres)
         if not np.allclose(centres, expected, rtol=0, atol=1e-6):
-            parser.error(f"Station {target:g} has incomplete or nonuniform coordinates")
+            parser.error(f"Station {target:g} has incomplete or nonuniform "
+                         "coordinates")
     z = np.unique(data["z"])
     # Legacy CSVs used six significant digits for coordinates.
     exact = np.flatnonzero(np.isclose(z, target, rtol=0, atol=1e-6))
@@ -471,14 +482,17 @@ def station_primitives(data, target, parser):
     for position in selected:
         plane = data[data["z"] == position]
         if len(plane) != len(x) * len(y):
-            parser.error(f"Station {target:g}, z={position:g}: incomplete x-y plane")
+            parser.error(f"Station {target:g}, z={position:g}: "
+                         "incomplete x-y plane")
         order = np.lexsort((plane["x"], plane["y"]))
         plane = plane[order]
         if not (np.array_equal(plane["x"], np.tile(x, len(y)))
                 and np.array_equal(plane["y"], np.repeat(y, len(x)))):
-            parser.error(f"Station {target:g}, z={position:g}: inconsistent coordinates")
+            parser.error(f"Station {target:g}, z={position:g}: "
+                         "inconsistent coordinates")
         planes.append({name: plane[name].reshape(len(y), len(x)).mean(axis=1)
-                       for name in plane.dtype.names if name not in ("station", "x", "y", "z")})
+                       for name in plane.dtype.names
+                       if name not in ("station", "x", "y", "z")})
 
     means = {name: sum(w * plane[name] for w, plane in zip(weights, planes))
              for name in planes[0]}
@@ -504,13 +518,16 @@ def plot_phase_statistics(y, station, target, mean, args):
         for i, component in enumerate("xyz"):
             axes[row, 3].plot(y, rms[:, i], label=component)
         axes[row, 3].legend(frameon=False)
-        for ax, quantity in zip(axes[row], ("Fraction", "Mean rise velocity", "TKE", "Velocity RMS")):
+        for ax, quantity in zip(axes[row], ("Fraction", "Mean rise velocity",
+                                            "TKE", "Velocity RMS")):
             ax.set_title(f"{phase} {quantity}")
             ax.grid(alpha=0.25)
     for ax in axes[-1]:
         ax.set_xlabel("Wall-normal position y")
-    fig.suptitle(f"Phase-conditioned statistics at z = {target:g} (fraction ≥ 0.01)")
-    save_plot(fig, args.profiles / f"phase_statistics_station_{station:g}.pdf", args.png)
+    fig.suptitle(f"Phase-conditioned statistics at z = {target:g} "
+                 "(fraction ≥ 0.01)")
+    save_plot(fig, args.profiles / f"phase_statistics_station_{station:g}.pdf",
+              args.png)
     plt.close(fig)
 
 
@@ -525,18 +542,24 @@ def plot_profiles(args, parser):
             stream.readline()
             if not any(line.strip() for line in stream):
                 continue
-        tables.append(np.atleast_1d(np.genfromtxt(path, delimiter=",", names=True)))
+        tables.append(np.atleast_1d(
+            np.genfromtxt(path, delimiter=",", names=True)
+        ))
     if not tables:
         parser.error("The profile CSVs contain no station samples")
     if any(table.dtype.names != tables[0].dtype.names for table in tables):
-        parser.error("Inconsistent profile CSV columns. Check for stale rank CSVs.")
+        parser.error("Inconsistent profile CSV columns. "
+                     "Check for stale rank CSVs.")
     rows = np.concatenate(tables)
     if not all(np.isfinite(rows[name]).all() for name in rows.dtype.names):
         parser.error("The profile CSVs contain non-finite values")
 
-    coordinates = np.column_stack([rows[name] for name in ("station", "x", "y", "z")])
+    coordinates = np.column_stack(
+        [rows[name] for name in ("station", "x", "y", "z")]
+    )
     if np.unique(coordinates, axis=0).shape[0] != len(rows):
-        parser.error("Duplicate profile coordinates. Check for stale rank CSVs.")
+        parser.error("Duplicate profile coordinates. "
+                     "Check for stale rank CSVs.")
 
     stations = {0.492: 31.5 / 64, 0.617: 39.5 / 64}
     for station in np.unique(rows["station"]):
@@ -563,14 +586,15 @@ def plot_profiles(args, parser):
         velocity = vector("fui") / denominator[:, None]
         tke = 0.5 * (mean("fuiui") / denominator - np.sum(velocity**2, axis=1))
         grad_fraction = vector("djf")
-        covariance = tensor("uidjf") - velocity[:, :, None] * grad_fraction[:, None, :]
-        stress = tensor("frederixFSigma")
-        i1 = np.sum(velocity * vector("frederixSigmaGamma"), axis=1)
-        i1 -= mean("frederixUSigmaGamma")
+        covariance = (tensor("uidjf")
+                      - velocity[:, :, None] * grad_fraction[:, None, :])
+        stress = tensor("fSigma")
+        i1 = np.sum(velocity * vector("SigmaGamma"), axis=1)
+        i1 -= mean("uSigmaGamma")
         i2 = np.sum(stress * covariance, axis=(1, 2)) / denominator
-        p1 = np.sum(velocity * vector("frederixPressureSigmaGamma"), axis=1)
-        p1 -= mean("frederixUPressureSigmaGamma")
-        p2 = mean("frederixFPressureStress") * np.trace(
+        p1 = np.sum(velocity * vector("pressureSigmaGamma"), axis=1)
+        p1 -= mean("uPressureSigmaGamma")
+        p2 = mean("fPressureStress") * np.trace(
             covariance, axis1=1, axis2=2
         ) / denominator
 
@@ -579,8 +603,8 @@ def plot_profiles(args, parser):
         axes[0, 0].plot(y, fraction, label="Liquid fraction")
         axes[0, 1].plot(y, velocity[:, 0], label="Mean liquid rise velocity")
         axes[1, 0].plot(y, tke, label="Conditional liquid TKE")
-        axes[1, 1].plot(y, i1, label="Frederix I1")
-        axes[1, 1].plot(y, i2, label="Frederix I2")
+        axes[1, 1].plot(y, i1, label="I1")
+        axes[1, 1].plot(y, i2, label="I2")
         axes[1, 1].plot(y, p1 + p2, label="Pressure contribution")
         axes[1, 1].plot(y, i1 + i2 - p1 - p2, label="Viscous contribution")
         for ax in axes.flat:
@@ -589,7 +613,8 @@ def plot_profiles(args, parser):
         for ax in axes[1]:
             ax.set_xlabel("Wall-normal position y")
         fig.suptitle(f"Ilic liquid profiles at station z = {target:g}")
-        save_plot(fig, args.profiles / f"frederix_station_{station:g}.pdf", args.png)
+        save_plot(fig, args.profiles / f"budget_station_{station:g}.pdf",
+                  args.png)
         plt.close(fig)
 
         pressure, viscous, turbulent = diffusion_terms(
@@ -598,7 +623,8 @@ def plot_profiles(args, parser):
         fig, axes = plt.subplots(3, 1, sharex=True, figsize=(7, 8),
                                  constrained_layout=True)
         for ax, label, values in zip(
-            axes, ("Pressure diffusion", "Viscous diffusion", "Turbulent transport"),
+            axes,
+            ("Pressure diffusion", "Viscous diffusion", "Turbulent transport"),
             (pressure, viscous, turbulent)
         ):
             ax.plot(y, values)
@@ -606,11 +632,14 @@ def plot_profiles(args, parser):
             ax.grid(alpha=0.25)
             ax.set_ylabel(label)
         axes[-1].set_xlabel("Wall-normal position y")
-        fig.suptitle(f"Phase-weighted liquid diffusion at station z = {target:g}")
-        save_plot(fig, args.profiles / f"diffusion_station_{station:g}.pdf", args.png)
+        fig.suptitle("Phase-weighted liquid diffusion at station "
+                     f"z = {target:g}")
+        save_plot(fig, args.profiles / f"diffusion_station_{station:g}.pdf",
+                  args.png)
         plt.close(fig)
 
-        gas_columns = [f"gas_fui_{i}" for i in "xyz"] + [f"gas_fuiuj_{i}{i}" for i in "xyz"]
+        gas_columns = ([f"gas_fui_{i}" for i in "xyz"]
+                       + [f"gas_fuiuj_{i}{i}" for i in "xyz"])
         if all(name in means for name in gas_columns):
             plot_phase_statistics(y, station, target, mean, args)
         elif any(name in means for name in gas_columns):
@@ -623,17 +652,22 @@ def main():
     mode.add_argument("--history-only", action="store_true",
                       help="plot phase histories and bubble trajectory only")
     mode.add_argument("--profiles-only", action="store_true",
-                      help="plot averaged phase statistics and liquid budget profiles only")
+                      help="plot averaged phase statistics and liquid budget "
+                           "profiles only")
     parser.add_argument("--dat", type=Path,
-                        default=Path("postProcessing/phaseKineticEnergy/phaseKineticEnergy.dat"),
+                        default=Path("postProcessing/phaseKineticEnergy/"
+                                     "phaseKineticEnergy.dat"),
                         help="Briscola phase kinetic-energy history")
     parser.add_argument("--profiles", type=Path,
                         default=Path("postProcessing/IlicBudgetProfiles"),
-                        help="directory containing per-rank budget primitive CSVs")
+                        help="directory containing per-rank budget "
+                             "primitive CSVs")
     parser.add_argument("--log", type=Path,
-                        help="optional Basilisk stderr log for a velocity comparison")
+                        help="optional Basilisk stderr log for a velocity "
+                             "comparison")
     parser.add_argument("--out", type=Path,
-                        help="history plot directory (default: directory of --dat)")
+                        help="history plot directory "
+                             "(default: directory of --dat)")
     parser.add_argument("--ref-ub", type=float,
                         help="optional reference bubble velocity")
     parser.add_argument("--no-ref", action="store_true",

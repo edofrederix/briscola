@@ -6,8 +6,6 @@ FoamFile
     object      briscolaSchemeDict;
 }
 
-// Staggered two-phase discretisation aligned with the
-// feature/twoPhaseBudgets stratifiedFlow reference case.
 laplacianSchemes
 {
     default linearGauss;

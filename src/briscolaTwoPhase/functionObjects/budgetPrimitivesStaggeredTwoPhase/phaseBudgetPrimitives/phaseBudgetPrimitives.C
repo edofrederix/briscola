@@ -91,12 +91,12 @@ phaseBudgetPrimitives::phaseBudgetPrimitives
 
     q_
     (
-        "qFrederix"+Foam::name(phase), fvMsh_,
+        "q"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     nu_
     (
-        "nuFrederix"+Foam::name(phase), fvMsh_,
+        "nu"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     fQ_
@@ -173,52 +173,52 @@ phaseBudgetPrimitives::phaseBudgetPrimitives
 
     gamma_
     (
-        "gammaFrederix"+Foam::name(phase), fvMsh_,
+        "gamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     djG_
     (
-        "djGammaFrederix"+Foam::name(phase), fvMsh_,
+        "djGamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     Gamma_
     (
-        "GammaFrederix"+Foam::name(phase), fvMsh_,
+        "Gamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     Sigma_
     (
-        "SigmaFrederix"+Foam::name(phase), fvMsh_,
+        "Sigma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     fSigma_
     (
-        "frederixFSigma"+Foam::name(phase), fvMsh_,
+        "fSigma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     SigmaGamma_
     (
-        "frederixSigmaGamma"+Foam::name(phase), fvMsh_,
+        "SigmaGamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     uSigmaGamma_
     (
-        "frederixUSigmaGamma"+Foam::name(phase), fvMsh_,
+        "uSigmaGamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     pressureSigmaGamma_
     (
-        "frederixPressureSigmaGamma"+Foam::name(phase), fvMsh_,
+        "pressureSigmaGamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     uPressureSigmaGamma_
     (
-        "frederixUPressureSigmaGamma"+Foam::name(phase), fvMsh_,
+        "uPressureSigmaGamma"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
     fPressureStress_
     (
-        "frederixFPressureStress"+Foam::name(phase), fvMsh_,
+        "fPressureStress"+Foam::name(phase), fvMsh_,
         IOobject::NO_READ, IOobject::AUTO_WRITE, true
     ),
 
@@ -327,9 +327,7 @@ phaseBudgetPrimitives::~phaseBudgetPrimitives()
 
 void phaseBudgetPrimitives::correct()
 {
-    // ------------------------------------------------------------------
     // Basic kinematic primitives
-    // ------------------------------------------------------------------
     djf_ = ex::grad(f_);
     djf_.correctBoundaryConditions();
 
@@ -347,9 +345,9 @@ void phaseBudgetPrimitives::correct()
     fdjui_ = f_*djui_;
 
     // IMPORTANT: use the same product-rule decomposition as the Basilisk
-    // post-processing, rather than a separate discrete grad(f*u).  This
-    // prevents a discrete Leibniz-rule mismatch from contaminating production
-    // and transport when comparing the two codes.
+    // post-processing, rather than a separate discrete grad(f*u). This prevents
+    // a discrete Leibniz-rule mismatch from contaminating production and
+    // transport when comparing the two codes.
     djfui_ = uidjf_ + fdjui_;
 
     // Transport the cell moments using the solver's normal volume flux.
@@ -358,8 +356,8 @@ void phaseBudgetPrimitives::correct()
     // Divergence of f |u|^2 u_j.
     djfuiuiuj_ = ex::div(ex::interp(fuiui_)*bp_.phi_);
 
-    // Correct analytical product-rule diagnostic.  The old implementation
-    // used u_x^3 f_x + u_y^3 f_y + u_z^3 f_z and omitted the cross terms.
+    // Correct analytical product-rule diagnostic.  The old implementation used
+    // u_x^3 f_x + u_y^3 f_y + u_z^3 f_z and omitted the cross terms.
     forAllCells(djfuiuiujalt_, i, j, k)
     {
         const vector& U = Uc_(i,j,k);
@@ -386,12 +384,11 @@ void phaseBudgetPrimitives::correct()
             + magSqrU*(U & gradF);
     }
 
-    // ------------------------------------------------------------------
-    // Primary one-fluid Frederix pressure/viscous variables
-    // ------------------------------------------------------------------
-    // No hydrostatic g.x term is added here.  Briscola already applies the
-    // mean-density-reduced gravity explicitly in the momentum equation, and
-    // p is the periodic pressure variable to be used by the budget.
+    // Primary one-fluid pressure/viscous variables
+
+    // No hydrostatic g.x term is added here. Briscola already applies the
+    // mean-density-reduced gravity explicitly in the momentum equation, and p
+    // is the periodic pressure variable to be used by the budget.
     forAllCells(q_, i, j, k)
     {
         const scalar rhoMix = rhoMix_(i,j,k);
@@ -420,13 +417,17 @@ void phaseBudgetPrimitives::correct()
     fnuSyj_.correctBoundaryConditions();
     fnuSzj_.correctBoundaryConditions();
 
-    // Replace the interpolated normal derivative with the face derivative.
-    // Keep the interpolated tangential derivatives in the face strain.
+    // Replace the interpolated normal derivative with the face derivative. Keep
+    // the interpolated tangential derivatives in the face strain.
+
     const auto& metrics = fvMsh_.metrics<colocated>();
+
     const colocatedVectorFaceField normalGrad(ex::faceGrad(Uc_));
     const colocatedScalarFaceField fraction(ex::interp(f_));
     const colocatedScalarFaceField viscosity(ex::interp(nu_));
+
     colocatedVectorFaceField stressFlux("phaseViscousFlux", fvMsh_);
+
     forAllFaces(stressFlux, d, i, j, k)
     {
         const labelVector cell(i,j,k);
@@ -442,7 +443,9 @@ void phaseBudgetPrimitives::correct()
             0.5*fraction[d](cell)*viscosity[d](cell)
            *metrics.faceAreas()[d](cell)*((faceGrad + faceGrad.T()) & n);
     }
+
     const colocatedVectorField stressDiv(ex::div(stressFlux));
+
     djfnuSxj_ = stressDiv.component(vector::X);
     djfnuSyj_ = stressDiv.component(vector::Y);
     djfnuSzj_ = stressDiv.component(vector::Z);
@@ -454,9 +457,8 @@ void phaseBudgetPrimitives::correct()
         + Uc_.component(vector::Y)*djfnuSyj_
         + Uc_.component(vector::Z)*djfnuSzj_;
 
-    // ------------------------------------------------------------------
-    // Primary continuous-VOF Frederix interface variables
-    // ------------------------------------------------------------------
+    // Primary continuous-VOF interface variables
+
     // Gamma_j,k = rho_mix d_j(f_k/rho_mix)
     forAllCells(gamma_, i, j, k)
         gamma_(i,j,k) = f_(i,j,k)/rhoMix_(i,j,k);
@@ -479,16 +481,15 @@ void phaseBudgetPrimitives::correct()
     SigmaGamma_ = Sigma_ & Gamma_;
     uSigmaGamma_ = Uc_ & SigmaGamma_;
 
-    // Exact pressure split of the SAME Frederix interface formulation.
+    // Exact pressure split of the SAME interface formulation.
     pressureSigmaGamma_ = -q_*Gamma_;
     uPressureSigmaGamma_ = Uc_ & pressureSigmaGamma_;
     fPressureStress_ = -f_*q_;
 
-    // ------------------------------------------------------------------
     // Surface-tension and reduced-gravity work primitives
-    // ------------------------------------------------------------------
-    // si_ and drive_ are accelerations.  The phase weighting must be present
-    // in BOTH members of each covariance.
+
+    // The si and drive fields are accelerations. The phase weighting must be
+    // present in BOTH members of each covariance.
     fsi_ = f_*si_;
     fuisi_ = f_*(Uc_ & si_);
 
@@ -497,11 +498,10 @@ void phaseBudgetPrimitives::correct()
 
     ff_ = f_*f_;
 
-    // ------------------------------------------------------------------
     // Retained phase-specific/Kataoka compatibility block
-    // ------------------------------------------------------------------
-    // This is deliberately separated from the primary Frederix variables.
-    // No g.x hydrostatic term is inserted into Q_k or T_ij.
+
+    // This is deliberately separated from the primary variables. No g.x
+    // hydrostatic term is inserted into Q_k or T_ij.
     const scalar nuPhase = muPhase_/rhoPhase_;
 
     forAllCells(Tij_, i, j, k)

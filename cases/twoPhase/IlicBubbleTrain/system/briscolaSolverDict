@@ -6,7 +6,6 @@ FoamFile
     object      briscolaSolverDict;
 }
 
-// Solver settings follow the feature/twoPhaseBudgets stratifiedFlow case.
 U
 {
     type        iterative;

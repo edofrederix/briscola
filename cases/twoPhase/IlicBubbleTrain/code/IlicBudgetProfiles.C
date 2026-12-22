@@ -97,17 +97,17 @@ void IlicBudgetProfiles::writePrimitiveRows() const
     const colocatedScalarField& fnuSijdjui =
         db.lookupObject<colocatedScalarField>("fnuSijdjui1_avg");
     const colocatedTensorField& fSigma =
-        db.lookupObject<colocatedTensorField>("frederixFSigma1_avg");
+        db.lookupObject<colocatedTensorField>("fSigma1_avg");
     const colocatedVectorField& sigmaGamma =
-        db.lookupObject<colocatedVectorField>("frederixSigmaGamma1_avg");
+        db.lookupObject<colocatedVectorField>("SigmaGamma1_avg");
     const colocatedScalarField& uSigmaGamma =
-        db.lookupObject<colocatedScalarField>("frederixUSigmaGamma1_avg");
+        db.lookupObject<colocatedScalarField>("uSigmaGamma1_avg");
     const colocatedVectorField& pressureSigmaGamma =
-        db.lookupObject<colocatedVectorField>("frederixPressureSigmaGamma1_avg");
+        db.lookupObject<colocatedVectorField>("pressureSigmaGamma1_avg");
     const colocatedScalarField& uPressureSigmaGamma =
-        db.lookupObject<colocatedScalarField>("frederixUPressureSigmaGamma1_avg");
+        db.lookupObject<colocatedScalarField>("uPressureSigmaGamma1_avg");
     const colocatedScalarField& fPressureStress =
-        db.lookupObject<colocatedScalarField>("frederixFPressureStress1_avg");
+        db.lookupObject<colocatedScalarField>("fPressureStress1_avg");
     const colocatedVectorField& fdrive =
         db.lookupObject<colocatedVectorField>("fdrive1_avg");
     const colocatedScalarField& fuidrive =
@@ -127,7 +127,8 @@ void IlicBudgetProfiles::writePrimitiveRows() const
 
     const fileName outFile
     (
-        outDir/("liquid_primitives_rank_" + Foam::name(Pstream::myProcNo()) + ".csv")
+        outDir
+       /("liquid_primitives_rank_" + Foam::name(Pstream::myProcNo()) + ".csv")
     );
 
     OFstream os(outFile);
@@ -149,12 +150,13 @@ void IlicBudgetProfiles::writePrimitiveRows() const
         << "uidjfnuSij,djfnuSxj,djfnuSyj,djfnuSzj,"
         << "fnuSij_xx,fnuSij_xy,fnuSij_xz,fnuSij_yx,fnuSij_yy,fnuSij_yz,"
         << "fnuSij_zx,fnuSij_zy,fnuSij_zz,fnuSijdjui,"
-        << "frederixFSigma_xx,frederixFSigma_xy,frederixFSigma_xz,frederixFSigma_yx,frederixFSigma_yy,frederixFSigma_yz,frederixFSigma_zx,frederixFSigma_zy,frederixFSigma_zz,"
-        << "frederixSigmaGamma_x,frederixSigmaGamma_y,frederixSigmaGamma_z,"
-        << "frederixUSigmaGamma,"
-        << "frederixPressureSigmaGamma_x,frederixPressureSigmaGamma_y,frederixPressureSigmaGamma_z,"
-        << "frederixUPressureSigmaGamma,"
-        << "frederixFPressureStress,"
+        << "fSigma_xx,fSigma_xy,fSigma_xz,fSigma_yx,fSigma_yy,fSigma_yz,"
+        << "fSigma_zx,fSigma_zy,fSigma_zz,"
+        << "SigmaGamma_x,SigmaGamma_y,SigmaGamma_z,"
+        << "uSigmaGamma,"
+        << "pressureSigmaGamma_x,pressureSigmaGamma_y,pressureSigmaGamma_z,"
+        << "uPressureSigmaGamma,"
+        << "fPressureStress,"
         << "fdrive_x,fdrive_y,fdrive_z,"
         << "fuidrive,"
         << "fsi_x,fsi_y,fsi_z,fuisi,ff,"
@@ -222,32 +224,48 @@ void IlicBudgetProfiles::writePrimitiveRows() const
             const tensor& a_fnuSij = fnuSij(0,d,i,j,k);
             const tensor& a_fSigma = fSigma(0,d,i,j,k);
             const vector& a_sigmaGamma = sigmaGamma(0,d,i,j,k);
-            const vector& a_pressureSigmaGamma = pressureSigmaGamma(0,d,i,j,k);
+            const vector& a_pressureSigmaGamma =
+                pressureSigmaGamma(0,d,i,j,k);
             const vector& a_fdrive = fdrive(0,d,i,j,k);
             const vector& a_fsi = fsi(0,d,i,j,k);
 
             const vector& gasU = gasFui(0,d,i,j,k);
             const tensor& gasUU = gasFuiuj(0,d,i,j,k);
 
-            os  << station << ',' << c.x() << ',' << c.y() << ',' << c.z() << ','
+            os  << station << ',' << c.x() << ',' << c.y() << ','
+                << c.z() << ','
                 << alpha(0,d,i,j,k) << ','
                 << a_djf.x() << ',' << a_djf.y() << ',' << a_djf.z() << ','
                 << a_fui.x() << ',' << a_fui.y() << ',' << a_fui.z() << ','
                 << fuiui(0,d,i,j,k) << ','
-                << a_djfuiui.x() << ',' << a_djfuiui.y() << ',' << a_djfuiui.z() << ','
-                << a_fuiuj.xx() << ',' << a_fuiuj.xy() << ',' << a_fuiuj.xz() << ','
-                << a_fuiuj.yx() << ',' << a_fuiuj.yy() << ',' << a_fuiuj.yz() << ','
-                << a_fuiuj.zx() << ',' << a_fuiuj.zy() << ',' << a_fuiuj.zz() << ','
-                << a_uidjf.xx() << ',' << a_uidjf.xy() << ',' << a_uidjf.xz() << ','
-                << a_uidjf.yx() << ',' << a_uidjf.yy() << ',' << a_uidjf.yz() << ','
-                << a_uidjf.zx() << ',' << a_uidjf.zy() << ',' << a_uidjf.zz() << ','
-                << a_djfui.xx() << ',' << a_djfui.xy() << ',' << a_djfui.xz() << ','
-                << a_djfui.yx() << ',' << a_djfui.yy() << ',' << a_djfui.yz() << ','
-                << a_djfui.zx() << ',' << a_djfui.zy() << ',' << a_djfui.zz() << ','
-                << a_fdjui.xx() << ',' << a_fdjui.xy() << ',' << a_fdjui.xz() << ','
-                << a_fdjui.yx() << ',' << a_fdjui.yy() << ',' << a_fdjui.yz() << ','
-                << a_fdjui.zx() << ',' << a_fdjui.zy() << ',' << a_fdjui.zz() << ','
-                << a_djfuiuj.x() << ',' << a_djfuiuj.y() << ',' << a_djfuiuj.z() << ','
+                << a_djfuiui.x() << ',' << a_djfuiui.y() << ','
+                << a_djfuiui.z() << ','
+                << a_fuiuj.xx() << ',' << a_fuiuj.xy() << ','
+                << a_fuiuj.xz() << ','
+                << a_fuiuj.yx() << ',' << a_fuiuj.yy() << ','
+                << a_fuiuj.yz() << ','
+                << a_fuiuj.zx() << ',' << a_fuiuj.zy() << ','
+                << a_fuiuj.zz() << ','
+                << a_uidjf.xx() << ',' << a_uidjf.xy() << ','
+                << a_uidjf.xz() << ','
+                << a_uidjf.yx() << ',' << a_uidjf.yy() << ','
+                << a_uidjf.yz() << ','
+                << a_uidjf.zx() << ',' << a_uidjf.zy() << ','
+                << a_uidjf.zz() << ','
+                << a_djfui.xx() << ',' << a_djfui.xy() << ','
+                << a_djfui.xz() << ','
+                << a_djfui.yx() << ',' << a_djfui.yy() << ','
+                << a_djfui.yz() << ','
+                << a_djfui.zx() << ',' << a_djfui.zy() << ','
+                << a_djfui.zz() << ','
+                << a_fdjui.xx() << ',' << a_fdjui.xy() << ','
+                << a_fdjui.xz() << ','
+                << a_fdjui.yx() << ',' << a_fdjui.yy() << ','
+                << a_fdjui.yz() << ','
+                << a_fdjui.zx() << ',' << a_fdjui.zy() << ','
+                << a_fdjui.zz() << ','
+                << a_djfuiuj.x() << ',' << a_djfuiuj.y() << ','
+                << a_djfuiuj.z() << ','
                 << djfuiuiuj(0,d,i,j,k) << ','
                 << fQ(0,d,i,j,k) << ','
                 << a_djfQ.x() << ',' << a_djfQ.y() << ',' << a_djfQ.z() << ','
@@ -256,19 +274,29 @@ void IlicBudgetProfiles::writePrimitiveRows() const
                 << djfnuSxj(0,d,i,j,k) << ','
                 << djfnuSyj(0,d,i,j,k) << ','
                 << djfnuSzj(0,d,i,j,k) << ','
-                << a_fnuSij.xx() << ',' << a_fnuSij.xy() << ',' << a_fnuSij.xz() << ','
-                << a_fnuSij.yx() << ',' << a_fnuSij.yy() << ',' << a_fnuSij.yz() << ','
-                << a_fnuSij.zx() << ',' << a_fnuSij.zy() << ',' << a_fnuSij.zz() << ','
+                << a_fnuSij.xx() << ',' << a_fnuSij.xy() << ','
+                << a_fnuSij.xz() << ','
+                << a_fnuSij.yx() << ',' << a_fnuSij.yy() << ','
+                << a_fnuSij.yz() << ','
+                << a_fnuSij.zx() << ',' << a_fnuSij.zy() << ','
+                << a_fnuSij.zz() << ','
                 << fnuSijdjui(0,d,i,j,k) << ','
-                << a_fSigma.xx() << ',' << a_fSigma.xy() << ',' << a_fSigma.xz() << ','
-                << a_fSigma.yx() << ',' << a_fSigma.yy() << ',' << a_fSigma.yz() << ','
-                << a_fSigma.zx() << ',' << a_fSigma.zy() << ',' << a_fSigma.zz() << ','
-                << a_sigmaGamma.x() << ',' << a_sigmaGamma.y() << ',' << a_sigmaGamma.z() << ','
+                << a_fSigma.xx() << ',' << a_fSigma.xy() << ','
+                << a_fSigma.xz() << ','
+                << a_fSigma.yx() << ',' << a_fSigma.yy() << ','
+                << a_fSigma.yz() << ','
+                << a_fSigma.zx() << ',' << a_fSigma.zy() << ','
+                << a_fSigma.zz() << ','
+                << a_sigmaGamma.x() << ',' << a_sigmaGamma.y() << ','
+                << a_sigmaGamma.z() << ','
                 << uSigmaGamma(0,d,i,j,k) << ','
-                << a_pressureSigmaGamma.x() << ',' << a_pressureSigmaGamma.y() << ',' << a_pressureSigmaGamma.z() << ','
+                << a_pressureSigmaGamma.x() << ','
+                << a_pressureSigmaGamma.y() << ','
+                << a_pressureSigmaGamma.z() << ','
                 << uPressureSigmaGamma(0,d,i,j,k) << ','
                 << fPressureStress(0,d,i,j,k) << ','
-                << a_fdrive.x() << ',' << a_fdrive.y() << ',' << a_fdrive.z() << ','
+                << a_fdrive.x() << ',' << a_fdrive.y() << ','
+                << a_fdrive.z() << ','
                 << fuidrive(0,d,i,j,k) << ','
                 << a_fsi.x() << ',' << a_fsi.y() << ',' << a_fsi.z() << ','
                 << fuisi(0,d,i,j,k) << ','

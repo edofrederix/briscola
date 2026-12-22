@@ -8,21 +8,33 @@ FoamFile
 }
 
 startFrom       startTime;
+
 startTime       0;
+
 stopAt          endTime;
+
 endTime         15;
 
 deltaT          1e-5;
+
 adjustTimeStep  true;
+
 maxCo           0.2;
+
 maxDeltaT       1e-3;
 
 writeControl    adjustableRunTime;
+
 writeInterval   0.05;
+
 writeFormat     binary;
+
 writePrecision  8;
+
 timeFormat      general;
+
 timePrecision   8;
+
 runTimeModifiable false;
 
 libs
@@ -37,22 +49,22 @@ functions
         type    IlicBubbleTrain;
     }
 
-    // Phase-resolved kinetic-energy and mean-velocity history.
-    // Ugas_x is the direct terminal bubble-rise diagnostic.
+    // Phase-resolved kinetic-energy and mean-velocity history. Ugas_x is the
+    // direct terminal bubble-rise velocity.
     phaseKineticEnergy
     {
         type            PhaseKineticEnergy;
         samplingSteps   1;
     }
 
-    // Evaluate the Frederix primitives before averaging each timestep.
+    // Evaluate the budget primitives before averaging each timestep
     budgetPrimitives
     {
         type            budgetPrimitivesStaggeredTwoPhase;
         samplingSteps   1;
     }
 
-    // Average liquid- and gas-phase Frederix moments and the gas volume fraction.
+    // Average liquid- and gas-phase budget moments and the gas volume fraction
     timeAverage
     {
         type        timeAverage;
@@ -84,12 +96,12 @@ functions
             fnuSij1
             fnuSijdjui1
 
-            frederixFSigma1
-            frederixSigmaGamma1
-            frederixUSigmaGamma1
-            frederixPressureSigmaGamma1
-            frederixUPressureSigmaGamma1
-            frederixFPressureStress1
+            fSigma1
+            SigmaGamma1
+            uSigmaGamma1
+            pressureSigmaGamma1
+            uPressureSigmaGamma1
+            fPressureStress1
             fdrive1
             fuidrive1
 
@@ -119,12 +131,12 @@ functions
             fnuSij2
             fnuSijdjui2
 
-            frederixFSigma2
-            frederixSigmaGamma2
-            frederixUSigmaGamma2
-            frederixPressureSigmaGamma2
-            frederixUPressureSigmaGamma2
-            frederixFPressureStress2
+            fSigma2
+            SigmaGamma2
+            uSigmaGamma2
+            pressureSigmaGamma2
+            uPressureSigmaGamma2
+            fPressureStress2
             fdrive2
             fuidrive2
 
@@ -135,8 +147,8 @@ functions
     }
 
     // At the end of the run, dump the time-averaged primitive fields at the
-    // two Ilic spanwise stations. Each MPI rank writes its local rows.
-    ilicBudgetProfiles
+    // sample stations
+    IlicBudgetProfiles
     {
         type    IlicBudgetProfiles;
     }

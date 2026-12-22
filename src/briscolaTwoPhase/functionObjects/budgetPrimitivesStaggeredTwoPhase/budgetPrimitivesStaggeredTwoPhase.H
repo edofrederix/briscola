@@ -48,13 +48,13 @@ class budgetPrimitivesStaggeredTwoPhase
     const scalar mu1_;
     const scalar mu2_;
 
-    // Colocated mixture properties used by the primary Frederix budget
+    // Colocated mixture properties used by the primary budget
     colocatedScalarField rho_;
     colocatedScalarField mu_;
 
     // Solver-consistent colocated accelerations used in the TKE covariance
-    // terms.  si_ is surface-tension acceleration and drive_ is reduced
-    // gravity acceleration.
+    // terms. The si field is surface-tension acceleration and drive field is
+    // reduced gravity acceleration.
     colocatedVectorField si_;
     colocatedVectorField drive_;
 

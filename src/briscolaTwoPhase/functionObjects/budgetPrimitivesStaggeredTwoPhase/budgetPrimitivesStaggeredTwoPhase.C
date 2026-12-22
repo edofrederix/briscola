@@ -131,8 +131,8 @@ bool budgetPrimitivesStaggeredTwoPhase::execute()
     const auto& model = tpm_.cast<incompressibleTwoPhaseModel<staggered>>();
     phi_ = ex::coloFaceFlux(U_);
 
-    // Phase indicators and mixture properties.  The primary TKE budget uses
-    // the one-fluid Frederix variables q=p/rho_mix and nu=mu_mix/rho_mix.
+    // Phase indicators and mixture properties. The primary TKE budget uses the
+    // one-fluid variables q=p/rho_mix and nu=mu_mix/rho_mix.
     f1_ = 1.0 - f2_;
     f1_.correctBoundaryConditions();
 
@@ -163,6 +163,7 @@ bool budgetPrimitivesStaggeredTwoPhase::execute()
 
     const auto& source =
         fvMsh_.db().lookupObject<staggeredScalarField>("source");
+
     drive_ = ex::reconstruct((source + model.buoyancy())*v);
     drive_.correctBoundaryConditions();
 
