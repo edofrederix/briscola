@@ -21,21 +21,48 @@ flatInterfaceFFTPoissonSolver::flatInterfaceFFTPoissonSolver
     const fvMesh& mesh
 )
 :
-    FFTPoissonSolver<stencil>(dict,mesh,&dict)
+    FFTPoissonSolver<stencil>(dict,mesh,&dict),
+    normalDir_(FFTPlan().solveDir()),
+    localSplit_
+    (
+        FFTPlan().interfaceIndex()
+        - mesh.msh().cast<rectilinearMesh>().globalStarts()[Pstream::myProcNo()][normalDir_]
+    ),
+    lowerMobility_(0),
+    upperMobility_(0)
 {}
 
-void flatInterfaceFFTPoissonSolver::maskInterface(colocatedScalarFaceField& field) const
+void flatInterfaceFFTPoissonSolver::maskInterface
+(
+    colocatedScalarFaceField& field
+) const
 {
-    const label dir = FFTPlan().solveDir();
-    const label localIndex = FFTPlan().interfaceIndex()
-      - fvMsh().msh().cast<rectilinearMesh>().globalStarts()[Pstream::myProcNo()][dir];
+    // Only the interface-normal face slice is touched. A face on an MPI
+    // partition boundary is represented on both neighbouring ranks.
+    const auto& range = field[normalDir_][0][0].I();
+    labelVector lower(range.lower()), upper(range.upper());
+    ++upper[normalDir_];
 
-    forAllFaces(field, fd, i, j, k)
-    {
-        const labelVector ijk(i,j,k);
-        if (fd == dir && ijk[dir] == localIndex)
-            field[fd](ijk) = 0.0;
-    }
+    if (localSplit_ < lower[normalDir_] || localSplit_ >= upper[normalDir_])
+        return;
+
+    lower[normalDir_] = localSplit_;
+    upper[normalDir_] = localSplit_+1;
+
+    for (label i=lower.x(); i<upper.x(); ++i)
+    for (label j=lower.y(); j<upper.y(); ++j)
+    for (label k=lower.z(); k<upper.z(); ++k)
+        field[normalDir_](i,j,k) = 0.0;
+}
+
+void flatInterfaceFFTPoissonSolver::initializeMobility
+(
+    const colocatedScalarFaceField& vf
+)
+{
+    cachedMobility_.reset(new colocatedScalarFaceField(vf));
+    maskInterface(cachedMobility_());
+    layerMobilities(cachedMobility_(),lowerMobility_,upperMobility_);
 }
 
 void flatInterfaceFFTPoissonSolver::layerMobilities
@@ -45,11 +72,6 @@ void flatInterfaceFFTPoissonSolver::layerMobilities
     scalar& upper
 ) const
 {
-    const label dir = FFTPlan().solveDir();
-    const label split = FFTPlan().interfaceIndex();
-    const label start = fvMsh().msh().cast<rectilinearMesh>()
-        .globalStarts()[Pstream::myProcNo()][dir];
-
     scalar minLower = GREAT, maxLower = -GREAT;
     scalar minUpper = GREAT, maxUpper = -GREAT;
     bool valid = true;
@@ -57,10 +79,10 @@ void flatInterfaceFFTPoissonSolver::layerMobilities
     forAllFaces(mobility, fd, i, j, k)
     {
         const labelVector ijk(i,j,k);
-        const label jGlobal = start + ijk[dir];
+        const label alongNormal = ijk[normalDir_];
         const scalar value = mobility[fd](ijk);
 
-        if (fd == dir && jGlobal == split)
+        if (fd == normalDir_ && alongNormal == localSplit_)
         {
             valid = valid && value == 0.0;
         }
@@ -68,7 +90,7 @@ void flatInterfaceFFTPoissonSolver::layerMobilities
         {
             valid = false;
         }
-        else if (jGlobal < split)
+        else if (alongNormal < localSplit_)
         {
             minLower = Foam::min(minLower, value);
             maxLower = Foam::max(maxLower, value);
@@ -110,23 +132,35 @@ void flatInterfaceFFTPoissonSolver::solve
     scalar dtFrac
 )
 {
-    if (!mobility || ddt)
+    if (ddt)
         FatalErrorInFunction
-            << "flatInterfaceFFT requires masked mobility and a steady pressure operator"
+            << "flatInterfaceFFT supports a steady pressure operator"
             << exit(FatalError);
 
     scalar lowerMobility, upperMobility;
-    layerMobilities(*mobility, lowerMobility, upperMobility);
+    if (mobility)
+    {
+        layerMobilities(*mobility, lowerMobility, upperMobility);
+    }
+    else
+    {
+        if (!cachedMobility_.valid())
+            FatalErrorInFunction
+                << "Initialize the frozen mobility or supply a masked coefficient"
+                << exit(FatalError);
+        mobility = &cachedMobility_();
+        lowerMobility = lowerMobility_;
+        upperMobility = upperMobility_;
+    }
 
-    const label dir = FFTPlan().solveDir();
-    const label localSplit = FFTPlan().interfaceIndex()
-        - fvMsh().msh().cast<rectilinearMesh>().globalStarts()[Pstream::myProcNo()][dir];
+    const scalar rhoLower = 1.0/lowerMobility;
+    const scalar rhoUpper = 1.0/upperMobility;
     scalarBlock& rhs = preparedRhs();
     forAllCells(p,i,j,k)
     {
         const labelVector ijk(i,j,k);
-        const scalar beta = ijk[dir] < localSplit ? lowerMobility : upperMobility;
-        rhs(i,j,k) = bPtr ? -(*bPtr)(i,j,k)/beta : 0.0;
+        const scalar rho = ijk[normalDir_] < localSplit_ ? rhoLower : rhoUpper;
+        rhs(i,j,k) = bPtr ? -(*bPtr)(i,j,k)*rho : 0.0;
     }
 
     solvePrepared(p,false,dtFrac);
@@ -141,15 +175,12 @@ void flatInterfaceFFTPoissonSolver::project
 (
     colocatedScalarField& p,
     colocatedScalarFaceField& phiStar,
-    const colocatedScalarFaceField& vf,
     scalar tau
 )
 {
-    colocatedScalarFaceField mobility(vf);
-    maskInterface(mobility);
     maskInterface(phiStar);
     enableFlux();
-    solve(p,ex::div(phiStar)/(-tau),mobility);
+    solve(p,ex::div(phiStar)/(-tau));
     phiStar -= tau*flux();
 }
 

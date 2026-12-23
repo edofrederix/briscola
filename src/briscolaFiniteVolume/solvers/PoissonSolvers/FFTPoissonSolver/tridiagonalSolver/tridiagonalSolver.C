@@ -1,6 +1,7 @@
 #include "tridiagonalSolver.H"
 #include "mathematicalConstants.H"
 #include "FFTPoissonSolver.H"
+#include <cmath>
 
 namespace Foam
 {
@@ -334,6 +335,48 @@ tridiagonalSolver<SType>::tridiagonalSolver
 
     computeEigenvalues();
     computeDiagonals();
+    if (solver_.FFTPlan().hasInterface())
+        factorDiagonals();
+}
+
+template<class SType>
+void tridiagonalSolver<SType>::factorDiagonals()
+{
+    const label Nsolve = N_[solver_.FFTPlan().solveDir()];
+
+    for (label cursor=0; cursor < D_.size(); cursor+=Nsolve)
+    {
+        for (label k=0; k<Nsolve; ++k)
+        {
+            scalar pivot = D_(cursor+k);
+            if (k>0)
+                pivot -= DL_[k]*D_(cursor+k-1)*DU_[k-1];
+
+            if (!std::isfinite(pivot) || pivot == 0.0)
+                FatalErrorInFunction
+                    << "Singular or non-finite fixed FFT pivot"
+                    << exit(FatalError);
+
+            D_(cursor+k) = 1.0/pivot;
+        }
+    }
+}
+
+template<class SType>
+void tridiagonalSolver<SType>::solveFactored(scalarBlock& p) const
+{
+    const label Nsolve = N_[solver_.FFTPlan().solveDir()];
+
+    for (label cursor=0; cursor < D_.size(); cursor+=Nsolve)
+    {
+        for (label k=1; k<Nsolve; ++k)
+            p(cursor+k) -= DL_[k]*D_(cursor+k-1)*p(cursor+k-1);
+
+        p(cursor+Nsolve-1) *= D_(cursor+Nsolve-1);
+
+        for (label k=Nsolve-2; k>=0; --k)
+            p(cursor+k) = (p(cursor+k)-DU_[k]*p(cursor+k+1))*D_(cursor+k);
+    }
 }
 
 template<class SType>
@@ -350,6 +393,15 @@ void tridiagonalSolver<SType>::solve
     const label start
 )
 {
+    if (solver_.FFTPlan().hasInterface())
+    {
+        if (ddt || start != 0)
+            FatalErrorInFunction << "Fixed two-layer operator requires a steady full sweep" << exit(FatalError);
+        p = f;
+        solveFactored(p);
+        return;
+    }
+
     const scalar deltaT = solver_.fvMsh().time().deltaTValue()*dtFrac;
 
     labelVector N(p.shape());
@@ -470,6 +522,14 @@ void tridiagonalSolver<SType>::solve
     const scalar dtFrac
 )
 {
+    if (solver_.FFTPlan().hasInterface())
+    {
+        if (ddt)
+            FatalErrorInFunction << "Fixed two-layer operator requires a steady pressure solve" << exit(FatalError);
+        solveFactored(xyzPencil);
+        return;
+    }
+
     // Copy RHS of tridiagonal system
     scalarBlock f(xyzPencil);
 

@@ -15,6 +15,15 @@ class flatInterfaceFFTPoissonSolver
 :
     public FFTPoissonSolver<stencil>
 {
+    const label normalDir_;
+    const label localSplit_;
+
+    // Fixed coefficient for the application path. A generic solve with an
+    // explicitly supplied coefficient still validates that coefficient.
+    autoPtr<colocatedScalarFaceField> cachedMobility_;
+    scalar lowerMobility_;
+    scalar upperMobility_;
+
     void layerMobilities(const colocatedScalarFaceField&, scalar&, scalar&) const;
 
 public:
@@ -25,9 +34,16 @@ public:
 
     using FFTPoissonSolver<stencil>::solve;
 
+    // Prepare a frozen physical mobility (unmasked or already masked).
+    // Call again if the coefficient changes.
+    void initializeMobility(const colocatedScalarFaceField&);
+
+    inline bool hasCachedMobility() const { return cachedMobility_.valid(); }
+
     void maskInterface(colocatedScalarFaceField&) const;
 
-    // The supplied pressure mobility has zero conductance at the interface.
+    // A supplied pressure mobility has zero conductance at the interface.
+    // If omitted, use the explicitly initialized frozen coefficient.
     virtual void solve
     (
         colocatedScalarField&,
@@ -37,13 +53,12 @@ public:
         scalar dtFrac = 1
     );
 
-    // Mask the predicted volume flux and physical mobility, then return the
-    // corrected volume flux in the same field.
+    // Project the predicted volume flux using the initialized frozen
+    // mobility, returning the corrected volume flux in the same field.
     void project
     (
         colocatedScalarField&,
         colocatedScalarFaceField&,
-        const colocatedScalarFaceField&,
         scalar tau
     );
 };

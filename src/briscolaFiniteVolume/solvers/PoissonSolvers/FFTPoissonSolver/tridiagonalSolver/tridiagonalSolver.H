@@ -52,7 +52,7 @@ class tridiagonalSolver
     // Cell size arrays for each direction
     const FastPtrList<PartialList<scalar>>& cellSizes_;
 
-    // Diagonals
+    // Main diagonal, replaced by inverse LU pivots for the fixed interface.
     scalarBlock D_;
     scalarList DU_;
     scalarList DL_;
@@ -62,6 +62,10 @@ class tridiagonalSolver
 
     // Compute tridiagonal solver diagonals
     void computeDiagonals();
+
+    // Fixed two-layer operator: factor once, solve in place.
+    void factorDiagonals();
+    void solveFactored(scalarBlock&) const;
 
 public:
 

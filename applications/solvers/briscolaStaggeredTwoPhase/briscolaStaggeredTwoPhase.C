@@ -58,6 +58,9 @@ int main(int argc, char *argv[])
         vf = ex::coloFaceInterp(v);
         vf.max(1e-12);
 
+        if (flatPressure && !flatPressure->hasCachedMobility())
+            flatPressure->initializeMobility(vf);
+
         // Explicit source
 
         tmp<staggeredScalarField> tSource =
@@ -110,7 +113,7 @@ int main(int argc, char *argv[])
 
                 if (flatPressure)
                 {
-                    flatPressure->project(p,phiStar,vf,C*deltaT);
+                    flatPressure->project(p,phiStar,C*deltaT);
                     U = ex::stagReconstruct(phiStar);
                 }
                 else
