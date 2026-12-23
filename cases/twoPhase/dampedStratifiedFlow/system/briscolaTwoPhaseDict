@@ -6,7 +6,7 @@ FoamFile
     object      briscolaTwoPhaseDict;
 }
 
-type    twoPhaseVof;
+type    twoPhaseVofH;
 
 g       (0 0 0);
 

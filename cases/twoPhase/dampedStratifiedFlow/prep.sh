@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 # Simulation mode (colocated or staggered)
 MODE=${1:-colocated}
 
@@ -15,20 +17,21 @@ L=0.025
 
 ##
 
-if [[ ! $NY =~ ^[0-9]+$ ]]; then
+if [[ ! $NY =~ ^[0-9]+$ ]] || (( NY < 1 )); then
     echo "Invalid number of cells"
-    exit
+    exit 1
 fi
 
-GI=$(echo "print(1.0/$G)" | python)
+GI=$(echo "print(1.0/$G)" | python3)
 
-R=$(echo "print($G**(1.0/($NY-1.0)))" | python)
+R=$(echo "print(1.0 if $NY == 1 else $G**(1.0/($NY-1.0)))" | python3)
 
-DY=$(echo "print($L*($R-1.0)/($G*$R - 1.0))" | python)
-DY2=$(echo "print($DY*2.0)" | python)
+DY=$(echo "print($L/$NY if $R == 1 else $L*($R-1.0)/($G*$R - 1.0))" | python3)
+DY2=$(echo "print($DY*2.0)" | python3)
+DYHALF=$(echo "print($DY*0.5)" | python3)
 
-NX=$(echo "print($NY*4)" | python)
-NZ=$(echo "print($NY*2)" | python)
+NX=$(echo "print($NY*4)" | python3)
+NZ=$(echo "print($NY*2)" | python3)
 
 case "$MODE" in
 
@@ -41,23 +44,27 @@ case "$MODE" in
             -DVARG=$G -DVARGI=$GI \
             system/briscolaMeshDict.m4 > system/briscolaMeshDict
 
+        m4 system/briscolaSolverDict.m4 > system/briscolaSolverDict
+
         ;;
 
     staggered)
 
-        # Only the y-faces at the interface, so we need a thickness of just one
-        # cell
+        # Select only the y-faces at the interface. A slab thinner than one
+        # cell excludes the tangential cell centres even on a uniform grid.
 
-        m4 -DVARTHICKNESS=$DY -DVARNX=$NX -DVARNY=$NY -DVARNZ=$NZ \
+        m4 -DVARTHICKNESS=$DYHALF -DVARNX=$NX -DVARNY=$NY -DVARNZ=$NZ \
             -DVARG=$G -DVARGI=$GI \
             system/briscolaMeshDict.m4 > system/briscolaMeshDict
+
+        m4 -DVARFLATINTERFACE system/briscolaSolverDict.m4 > system/briscolaSolverDict
 
         ;;
 
     *)
 
         echo "Invalid mode (colocated or staggered)"
-        exit
+        exit 1
 
 esac
 

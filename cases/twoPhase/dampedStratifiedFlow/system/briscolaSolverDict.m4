@@ -16,10 +16,15 @@ U
 
 p
 {
+ifdef(`VARFLATINTERFACE',`
+    type        flatInterfaceFFT;
+    normal      (0 1 0);
+    position    0;
+',`
     type        split;
-
     solver
     {
         type    FFT;
     }
+')
 }
