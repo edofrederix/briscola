@@ -37,11 +37,10 @@ public:
 
     virtual bool read(const dictionary&);
 
-    // No custom body-force correction is applied. Gravity is handled entirely
-    // by Briscola's native two-phase implementation.
     virtual bool execute() { return true; }
 
     virtual bool write() { return true; }
+
     virtual bool end() { return true; }
 };
 

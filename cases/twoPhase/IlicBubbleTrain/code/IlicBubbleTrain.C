@@ -112,12 +112,8 @@ bool IlicBubbleTrain::read(const dictionary& dict)
         const scalar V = gSum(mask*cv);
         const scalar Vg = gSum(mask*a*cv);
 
-        // Exact volume of a sphere with diameter Db.
-        // Written explicitly instead of pow(Db,3) because this source file
-        // lives in Foam::briscola::fv, where Briscola defines mesh-field
-        // overloads of pow().
-        const scalar VgExact =
-            constant::mathematical::pi/6.0*Db*Db*Db;
+        // Exact volume of a sphere with diameter Db
+        const scalar VgExact = constant::mathematical::pi/6.0*Foam::pow3(Db);
 
         Info<< "IlicBubbleTrain initialized" << nl
             << "  gas volume = " << Vg << nl
