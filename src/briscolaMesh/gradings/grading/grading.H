@@ -68,6 +68,9 @@ public:
 
     // Transform the grading given a transformation tensor
     virtual void transform(const labelTensor) = 0;
+
+    // Clone and bind to the new owning brick.
+    virtual autoPtr<grading> clone(const brick&) const = 0;
 };
 
 }

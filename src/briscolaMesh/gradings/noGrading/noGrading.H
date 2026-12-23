@@ -30,10 +30,21 @@ public:
     // Copy constructor
     noGrading(const noGrading&);
 
+    // Copy with a different owning brick.
+    noGrading(const noGrading&, const brick& b)
+    :
+        grading(b)
+    {}
+
     // Clone grading
     virtual autoPtr<grading> clone() const
     {
         return autoPtr<grading>(new noGrading(*this));
+    }
+
+    virtual autoPtr<grading> clone(const brick& b) const
+    {
+        return autoPtr<grading>(new noGrading(*this, b));
     }
 
     // Linear normalized mapping function

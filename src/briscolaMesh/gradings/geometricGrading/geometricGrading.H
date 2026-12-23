@@ -35,10 +35,22 @@ public:
     // Copy constructor
     geometricGrading(const geometricGrading&);
 
+    // Copy with a different owning brick.
+    geometricGrading(const geometricGrading& g, const brick& b)
+    :
+        grading(b),
+        f_(g.f_)
+    {}
+
     // Clone grading
     virtual autoPtr<grading> clone() const
     {
         return autoPtr<grading>(new geometricGrading(*this));
+    }
+
+    virtual autoPtr<grading> clone(const brick& b) const
+    {
+        return autoPtr<grading>(new geometricGrading(*this, b));
     }
 
     // Linear normalized mapping function
