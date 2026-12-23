@@ -44,7 +44,14 @@ void incompressibleTwoPhaseModel<staggered>::correctRho()
 {
     const tmp<staggeredScalarField> tAlpha = this->meshTypeAlpha();
 
-    this->rho_ = rho2_*tAlpha() + rho1_*(1.0 - tAlpha());
+    // Fill the registered field directly. Keep unused staggered slots at
+    // liquid density so whole-field reciprocal operations remain finite.
+    this->rho_ = rho1_;
+    forAllCells(this->rho_, l, d, i, j, k)
+    {
+        const scalar a = tAlpha()(l,d,i,j,k);
+        this->rho_(l,d,i,j,k) = rho1_ + (rho2_ - rho1_)*a;
+    }
 }
 
 template<>
