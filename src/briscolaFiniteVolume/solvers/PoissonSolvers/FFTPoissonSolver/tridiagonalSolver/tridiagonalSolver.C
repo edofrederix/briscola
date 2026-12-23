@@ -404,7 +404,8 @@ void tridiagonalSolver<SType>::solveCyclic
         for (int j = 0; j < Nd_[dir2_]; j++)
         {
             vf(cursor + 1) = -DL_[1];
-            vf(cursor + Nsolve-1) = -DU_[Nsolve-1];
+            // For a two-cell periodic line, the two neighbours coincide.
+            vf(cursor + Nsolve-1) -= DU_[Nsolve-1];
 
             cursor += Nsolve;
         }
