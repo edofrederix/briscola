@@ -1,6 +1,7 @@
 #include "FFTPoissonSolver.H"
 #include "rectilinearMesh.H"
 #include "exSchemesFaceGradient.H"
+#include <cmath>
 
 namespace Foam
 {
@@ -49,12 +50,13 @@ template<class SType>
 FFTPoissonSolver<SType>::FFTPoissonSolver
 (
     const dictionary& dict,
-    const fvMesh& fvMsh
+    const fvMesh& fvMsh,
+    const dictionary* plane
 )
 :
     PoissonSolver<SType,scalar,colocated>(dict,fvMsh),
     fvMsh_(fvMsh),
-    FFTPlan_(fvMsh),
+    FFTPlan_(fvMsh, plane),
     decomp_(fvMsh, FFTPlan_.decompType()),
     initData_(decomp_.Ni()[Pstream::myProcNo()]),
     xPencil_(decomp_.Nx()[Pstream::myProcNo()]),
@@ -67,68 +69,48 @@ FFTPoissonSolver<SType>::FFTPoissonSolver
 template<class SType>
 FFTPoissonSolver<SType>::FFTPoissonSolver
 (
+    const dictionary& dict,
     const fvMesh& fvMsh
 )
 :
-    PoissonSolver<SType,scalar,colocated>(dictionary(),fvMsh),
-    fvMsh_(fvMsh),
-    FFTPlan_(fvMsh),
-    decomp_(fvMsh, FFTPlan_.decompType()),
-    initData_(decomp_.Ni()[Pstream::myProcNo()], Zero),
-    xPencil_(decomp_.Nx()[Pstream::myProcNo()]),
-    yPencil_(decomp_.Ny()[Pstream::myProcNo()]),
-    zPencil_(decomp_.Nz()[Pstream::myProcNo()])
+    FFTPoissonSolver(dict, fvMsh, nullptr)
 {
-    checkMesh(fvMsh);
+    if (dict.found("flatInterface"))
+        FatalIOErrorInFunction(dict)
+            << "Select type flatInterfaceFFT and specify normal and position"
+            << exit(FatalIOError);
 }
 
 template<class SType>
-void FFTPoissonSolver<SType>::solve
+FFTPoissonSolver<SType>::FFTPoissonSolver(const fvMesh& fvMsh)
+:
+    FFTPoissonSolver(dictionary(), fvMsh)
+{}
+
+template<class SType>
+void FFTPoissonSolver<SType>::solvePrepared
 (
     colocatedScalarField& x,
-    const colocatedScalarField* bPtr,
-    const colocatedScalarFaceField* lambdaPtr,
-    const bool ddt,
-    const scalar dtFrac
+    bool ddt,
+    scalar dtFrac
 )
 {
-    if (lambdaPtr != nullptr)
-    {
-        FatalErrorInFunction
-            << "FFT Poisson solver does not support use of "
-            << "lambda argument in solve function." << endl
-            << abort(FatalError);
-    }
-
     if (fft_.empty() || &fft_->x() != &x)
     {
         fft_.reset(new FFT::FourierTransforms<SType>(*this, x));
+        if (hasInterface() && fft_->BC()[FFTPlan_.solveDir()] != 2)
+            FatalErrorInFunction
+                << "The flat-interface FFT solver requires Neumann conditions "
+                << "at both outer walls in the layer-normal direction"
+                << exit(FatalError);
+
         tds_.reset(new FFT::tridiagonalSolver<SType>(*this, fft_->BC()));
     }
-    // Initial decomposition
+    // Initial and pencil decompositions
     labelVector I(decomp_.I());
-
-    // Pencil decompositions
     labelVector X(decomp_.X());
     labelVector Y(decomp_.Y());
     labelVector Z(decomp_.Z());
-
-    const scalar deltaT = x.fvMsh().time().deltaTValue()*dtFrac;
-
-    // Copy the data from bPtr to a scalarBlock
-    // minus sign since bPtr = - RHS of the Poisson equation
-    forAllCells(x, i, j, k)
-    {
-        if (bPtr != nullptr)
-        {
-            initData_(i,j,k) = - (*bPtr)(i,j,k);
-        }
-
-        if (ddt)
-        {
-            initData_(i,j,k) -= x.oldTime()(i,j,k)/deltaT;
-        }
-    }
 
     const labelVector N(fvMsh_.msh().cast<rectilinearMesh>().N());
 
@@ -441,18 +423,40 @@ void FFTPoissonSolver<SType>::solve
     // Set ghost cells values
     x.correctBoundaryConditions();
 
+}
+
+template<class SType>
+void FFTPoissonSolver<SType>::solve
+(
+    colocatedScalarField& x,
+    const colocatedScalarField* bPtr,
+    const colocatedScalarFaceField* lambdaPtr,
+    bool ddt,
+    scalar dtFrac
+)
+{
+    if (lambdaPtr != nullptr)
+        FatalErrorInFunction
+            << "FFT Poisson solver does not support a variable coefficient"
+            << exit(FatalError);
+
+    const scalar deltaT = x.fvMsh().time().deltaTValue()*dtFrac;
+
+    // The PoissonSolver convention uses the negative of the Laplacian RHS.
+    forAllCells(x, i, j, k)
+    {
+        initData_(i,j,k) = bPtr ? -(*bPtr)(i,j,k) : 0.0;
+        if (ddt)
+            initData_(i,j,k) -= x.oldTime()(i,j,k)/deltaT;
+    }
+
+    solvePrepared(x,ddt,dtFrac);
+
     Info<< "FFT: Solving for colocated " << x.name()
         << ", residual = 0, nIter = 1" << endl;
 
-    // Compute the flux if needed
-
     if (this->computeFlux())
-    {
-        const faceField<scalar,colocated>& fa =
-            x.fvMsh().metrics<colocated>().faceAreas();
-
-        this->fluxPtr_ = ex::faceGrad(x)*fa;
-    }
+        this->fluxPtr_ = ex::faceGrad(x)*x.fvMsh().metrics<colocated>().faceAreas();
 }
 
 // Instantiate

@@ -78,6 +78,17 @@ class FFTPoissonSolver
     // all criteria are met.
     void checkMesh(const fvMesh&);
 
+protected:
+
+    // Shared FFT engine for a Laplacian with an optional disconnected plane.
+    FFTPoissonSolver(const dictionary&, const fvMesh&, const dictionary* plane);
+
+    // Derived solvers supply the Laplacian RHS in the local data block.
+    inline scalarBlock& preparedRhs() { return initData_; }
+
+    // Shared transforms, tridiagonal solve and pressure reconstruction.
+    void solvePrepared(colocatedScalarField&, bool ddt, scalar dtFrac);
+
 public:
 
     // Runtime type information
@@ -106,6 +117,9 @@ public:
     // Use the base class solve support functions
     using PoissonSolver<SType,scalar,colocated>::solve;
 
+    // The FFT matrix can contain an internal disconnected plane.
+    inline bool hasInterface() const { return FFTPlan_.hasInterface(); }
+
     // Access to the mesh
     inline const fvMesh& fvMsh() const { return fvMsh_; }
 
@@ -114,6 +128,7 @@ public:
 
     // Access to the FFT plan
     inline FFT::planner& FFTPlan() { return FFTPlan_; }
+    inline const FFT::planner& FFTPlan() const { return FFTPlan_; }
 
     // Access to the pencils
     inline scalarBlock& xPencil() { return xPencil_; }

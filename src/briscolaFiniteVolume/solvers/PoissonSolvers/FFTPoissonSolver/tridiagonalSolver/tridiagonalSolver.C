@@ -245,6 +245,19 @@ void tridiagonalSolver<SType>::computeDiagonals()
                     - 1.0 / (d3[k]*d3w[k]);
             }
 
+            // The impermeable face contributes neither off-diagonal
+            // coupling nor a diagonal flux term. Each Neumann layer has
+            // its own constant-pressure nullspace for the horizontal zero mode.
+            if (solver_.FFTPlan().hasInterface())
+            {
+                const label split = solver_.FFTPlan().interfaceIndex();
+                D_(cursor + split - 1) += 1.0/(d3[split-1]*d3e[split-1]);
+                D_(cursor + split) += 1.0/(d3[split]*d3w[split]);
+
+                if (lambda1_[i] == 0 && lambda2_[j] == 0)
+                    D_(cursor + split) -= 2.0/(d3[split]*d3w[split]);
+            }
+
             cursor += Nsolve;
         }
     }
@@ -265,6 +278,12 @@ void tridiagonalSolver<SType>::computeDiagonals()
             cellSizes_[solver_.FFTPlan().solveDir()][k]
             * d3w[k]
         );
+    }
+    if (solver_.FFTPlan().hasInterface())
+    {
+        const label split = solver_.FFTPlan().interfaceIndex();
+        DU_[split-1] = 0.0;
+        DL_[split] = 0.0;
     }
 }
 

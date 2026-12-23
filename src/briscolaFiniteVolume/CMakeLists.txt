@@ -139,6 +139,7 @@ target_sources(briscolaFiniteVolume PRIVATE
     solvers/PoissonSolvers/splitPoissonSolver/splitPoissonSolvers.C
 
     solvers/PoissonSolvers/FFTPoissonSolver/FFTPoissonSolver.C
+    solvers/PoissonSolvers/flatInterfaceFFTPoissonSolver/flatInterfaceFFTPoissonSolver.C
     solvers/PoissonSolvers/FFTPoissonSolver/planner/planner.C
     solvers/PoissonSolvers/FFTPoissonSolver/pencilDecomposer/pencilDecomposer.C
     solvers/PoissonSolvers/FFTPoissonSolver/processorOverlap/processorOverlap.C

@@ -16,11 +16,13 @@ namespace FFT
 
 planner::planner
 (
-    const fvMesh& fvMsh
+    const fvMesh& fvMsh,
+    const dictionary* plane
 )
 :
     I_(fvMsh.msh().decomp().map().shape()),
-    N_(fvMsh.msh().cast<rectilinearMesh>().N())
+    N_(fvMsh.msh().cast<rectilinearMesh>().N()),
+    interfaceIndex_(-1)
 {
     // Identify initial decomposition type
 
@@ -108,6 +110,55 @@ planner::planner
         {
             solveDir_ = 2;
         }
+    }
+
+    if (plane)
+    {
+        const dictionary& interface = *plane;
+        vector normal(interface.lookup("normal"));
+        const scalar position = readScalar(interface.lookup("position"));
+
+        if (mag(normal) <= SMALL)
+            FatalIOErrorInFunction(interface)
+                << "Interface normal must be nonzero" << exit(FatalIOError);
+
+        normal /= mag(normal);
+        const vector localNormal = mesh.base() & normal;
+
+        solveDir_ = -1;
+        for (label d = 0; d < 3; d++)
+            if (Foam::mag(Foam::mag(localNormal[d])-1.0) < 1e-10)
+                solveDir_ = d;
+
+        if (solveDir_ < 0)
+            FatalIOErrorInFunction(interface)
+                << "Interface must be aligned with a mesh direction"
+                << exit(FatalIOError);
+
+        for (label d = 0; d < 3; d++)
+            if (d != solveDir_ && (!mesh.uniform()[d] || !mesh.globalUniform()[d]))
+                FatalIOErrorInFunction(interface)
+                    << "Transverse FFT directions must be uniform"
+                    << exit(FatalIOError);
+
+        const auto& points = mesh.globalPoints()[solveDir_];
+        const scalar target = position*localNormal[solveDir_];
+        const scalar tolerance = 1e-10*Foam::max
+        (
+            scalar(1), Foam::mag(points[N_[solveDir_]]-points[0])
+        );
+
+        for (label j = 1; j < N_[solveDir_]; j++)
+            if (Foam::mag(points[j]-target) <= tolerance)
+            {
+                interfaceIndex_ = j;
+                break;
+            }
+
+        if (!hasInterface())
+            FatalIOErrorInFunction(interface)
+                << "Interface position must coincide with an internal mesh face"
+                << exit(FatalIOError);
     }
 
     // Select direction for first FFT

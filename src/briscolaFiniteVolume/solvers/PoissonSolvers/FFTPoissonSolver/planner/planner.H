@@ -43,6 +43,9 @@ class planner
     // Solve direction
     label solveDir_;
 
+    // Global face index of the internal impermeable plane (-1 if absent)
+    label interfaceIndex_;
+
     // Direction of first transform
     label firstTransDir_;
 
@@ -51,7 +54,8 @@ public:
     // Construct
     planner
     (
-        const fvMesh& fvMsh
+        const fvMesh& fvMsh,
+        const dictionary* plane = nullptr
     );
 
     // Destructor
@@ -60,6 +64,8 @@ public:
     inline label decompType() const { return decompType_; }
     inline label solveDir() const { return solveDir_; }
     inline label firstTransDir() const { return firstTransDir_; }
+    inline label interfaceIndex() const { return interfaceIndex_; }
+    inline bool hasInterface() const { return interfaceIndex_ >= 0; }
 
 };
 

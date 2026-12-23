@@ -4,6 +4,7 @@
 
 #include "fv.H"
 #include "TwoPhaseModel.H"
+#include "flatInterfaceFFTPoissonSolver.H"
 
 using namespace Foam;
 using namespace briscola;
@@ -20,6 +21,13 @@ int main(int argc, char *argv[])
 
     #include "createFields.H"
     #include "createBriscolaIO.H"
+
+    auto* flatPressure = dynamic_cast<flatInterfaceFFTPoissonSolver*>(&Poisson());
+
+    if (flatPressure && word(twoPhase.dict().subDict("vof").lookup("type")) != "frozen")
+        FatalErrorInFunction
+            << "The flat-interface FFT pressure projection requires frozen VOF"
+            << exit(FatalError);
 
     if (rk.imA())
         restrict(U);
@@ -100,17 +108,24 @@ int main(int argc, char *argv[])
                   + C*deltaT*twoPhase.flux()*vf
                 );
 
-                Poisson->solve(p, ex::div(phiStar)/(-C*deltaT), vf);
+                if (flatPressure)
+                {
+                    flatPressure->project(p,phiStar,vf,C*deltaT);
+                    U = ex::stagReconstruct(phiStar);
+                }
+                else
+                {
+                    Poisson->solve(p, ex::div(phiStar)/(-C*deltaT), vf);
 
-                // Correct velocity
-
-                U -=
-                    C*deltaT
-                  * ex::stagReconstruct
-                    (
-                        Poisson->flux()/vf
-                      - twoPhase.flux()
-                    )*v;
+                    // Correct velocity
+                    U -=
+                        C*deltaT
+                      * ex::stagReconstruct
+                        (
+                            Poisson->flux()/vf
+                          - twoPhase.flux()
+                        )*v;
+                }
 
                 if (rk.imA())
                     restrict(U);
